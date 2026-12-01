@@ -1,0 +1,5 @@
+# Scope: Arena rules from normiesART's Nov 30, 2026 update: no per-wallet limit, and the new win share from game 3 (33%: top 10% win more than the 1 #PIXEL entry, another 23% get it back). Canon line, its test, and the /burn Arena note (Claude, 2026-12-01)
+# expires: 2026-12-08
+lib/arena-canon.ts
+lib/arena-canon.test.ts
+lib/burn-buy/narrate.ts
