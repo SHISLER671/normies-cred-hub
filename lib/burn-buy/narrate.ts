@@ -6,7 +6,7 @@ import type { CliffCost, PixelMarketSnapshot, SellRow } from "./market-math"
 import type { JevVerdict } from "./jev"
 import { BOOSTS, BRACKETS, boostFor, type CliffSide, bracketMultiplier, walletScore, type MarketState, type YieldMode } from "./score"
 import { delegateKinds, idSummary, type BurnBuyResult, type DelegatedToken } from "./service"
-import { ARENA_ENTER_SOURCE, ARENA_ENTRY, ARENA_FEE_LINE, ARENA_GAME_WINDOW_LINE, ARENA_GEAR_LINE, ARENA_TYPES } from "../arena-canon"
+import { ARENA_ENTER_SOURCE, ARENA_ENTRY, ARENA_FEE_LINE, ARENA_GAME_WINDOW_LINE, ARENA_GEAR_LINE, ARENA_TYPES, ARENA_WIN_SHARE_LINE, ARENA_WIN_SHARE_SOURCE } from "../arena-canon"
 import { ARENA_REGISTRATION_LINE, ARENA_SITE, SURFACE_TAGS } from "../official-status"
 
 export type PageState = "no-wallet" | "empty" | "delegate-only" | "holds"
@@ -199,6 +199,7 @@ const ARENA_NOTES = [
   "The trailer shows a boss, The Maw (\"No Normie can face it alone\"), but gives no numbers.",
   `${ARENA_REGISTRATION_LINE}. ${ARENA_GAME_WINDOW_LINE}. ${ARENA_ENTRY[0]}; ${ARENA_ENTRY[3].charAt(0).toLowerCase()}${ARENA_ENTRY[3].slice(1)}; ${ARENA_ENTRY[4].charAt(0).toLowerCase()}${ARENA_ENTRY[4].slice(1)} (per the official Arena guide, https://arena.normies.art/world/guide).`,
   `${ARENA_FEE_LINE} (official entry page).`,
+  `${ARENA_WIN_SHARE_LINE} (per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}; may change).`,
 ]
 
 const ART_NOTES = [
