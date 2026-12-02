@@ -4,8 +4,11 @@
 // Arena entry page (https://arena.normies.art/world/enter). Type damage, speed figures and skills still come from
 // normiesART's Arena article (X Article, posted Oct 22, 2026 17:34 UTC / Oct 23 ChST). Pure, no I/O.
 //
-// The canon tables below hold no prizes, pools, payouts, winnings, rewards or earnings. Money follows AGENTS.md
-// "Numbers yes, advice never": see ARENA_MONEY_RULE.
+// The canon tables below hold no prizes, pools, payouts, winnings, rewards or earnings. The one exception is the official
+// share of players who win (ARENA_WIN_SHARE_LINE): a published rule with its source, never an amount. Money follows
+// AGENTS.md "Numbers yes, advice never": see ARENA_MONEY_RULE.
+// The no-limit-per-wallet line was re-checked on the official guide and entry page on 2026-12-01 (the 8-per-wallet cap
+// was removed after games 1 and 2).
 // Arena's status (LIVE) lives in lib/official-status.ts, never here. Every table is
 // labelled "may change". The official page's top Canvas band is shown with NCH's neutral label so it is
 // never confused with the NormiesLegendaryCanvas award.
@@ -50,7 +53,7 @@ export const ARENA_GAME_WINDOW_LINE = `Each game runs ${ARENA_GAME_WINDOW}. Game
 export const ARENA_ENTRY = [
   "To enter, a Normie must be registered as an on-chain agent (ERC-8004), i.e. awakened",
   "Entry is at the official Arena site (arena.normies.art); CredHub has no opt-in and cannot enter anyone",
-  "Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; up to 8 per wallet",
+  "Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; there is no limit per wallet (enter as many Normies as you hold)",
   "200 Normies are on the map at once; the game opens with a random draw of 200",
   "When one falls, a Normie that hasn't walked in yet takes its seat first",
   "A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back into the draw and walks in again at random when a seat frees up and nobody new is waiting; the NFT never leaves your wallet",
@@ -66,6 +69,15 @@ export const ARENA_ENTRY = [
  */
 export const ARENA_FEE_LINE =
   "The first 2 weeks in the Arena are free for every Normie; after that, a week of play costs 1 #PIXEL per Normie, however often it falls"
+
+/**
+ * Who wins, from game 3 (the first paid game, starting Mon Dec 7, 2026). Source: normiesART's announcement (ARENA_WIN_SHARE_SOURCE,
+ * posted Nov 30, 2026 15:18 UTC / Dec 1 ChST). Checked 2026-12-01: the official guide and entry page still describe only the
+ * top 10%, so this line names the announcement, not those pages. A rule, never an amount: no #PIXEL figure, no ETH or dollars.
+ */
+export const ARENA_WIN_SHARE_SOURCE = "https://x.com/normiesart/status/2127421908660437294"
+export const ARENA_WIN_SHARE_LINE =
+  "From game 3 (the first paid game, starting Mon Dec 7, 2026), about a third (33%) of the Normies that play win something: the top 10% by PX earned that week win more #PIXEL than their 1 #PIXEL entry, and another 23% get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners"
 
 export const ARENA_GEAR_LINE = "Gear unlocks at milestones (Sword, Armour, Boots, Tonics)"
 
@@ -296,7 +308,7 @@ export function arenaHeadStartTableText(): string {
  * the ARENA FACTS block and composePrompt, so the two can't drift.
  */
 export const ARENA_MONEY_RULE =
-  'Arena money: state an official figure only when it is in your context (today that is the "Current round pool" line), exactly as given, with its source, as-of time and official link. Never predict an outcome, never give or estimate what any one Normie might get or its part of a pool, never do returns math or set a fee against a pool, never convert #PIXEL to ETH or dollars, never state a wallet\'s balance or winnings, and never suggest that anyone pay, enter or add funds.'
+  'Arena money: state an official figure only when it is in your context (today that is the "Current round pool" line and the "Who wins" share in ARENA FACTS), exactly as given, with its source, as-of time and official link. Never predict an outcome, never give or estimate what any one Normie might get or its part of a pool, never do returns math or set a fee against a pool, never convert #PIXEL to ETH or dollars, never state a wallet\'s balance or winnings, and never suggest that anyone pay, enter or add funds.'
 
 /** The ARENA FACTS block for Ask's system prompt. Facts and tables only; no prizes, pools, payouts or odds. */
 export function arenaFactsBlock(): string {
@@ -309,6 +321,7 @@ export function arenaFactsBlock(): string {
 - ${ARENA_GAME_WINDOW_LINE}.
 ${ARENA_ENTRY.map((e) => `- ${e}.`).join("\n")}
 - Fee: ${ARENA_FEE_LINE}.
+- Who wins (per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}, Nov 30, 2026; the official guide may still show only the top 10%; may change): ${ARENA_WIN_SHARE_LINE}.
 From ${GUIDE_SRC} (${ARENA_GUIDE_SOURCE}, checked ${ARENA_GUIDE_CHECKED}; may change):
 ${ARENA_GUIDE.map((g) => `- ${g}.`).join("\n")}
 From the official API docs (${ARENA_API_DOCS_SOURCE}, read 2026-11-17; may change):

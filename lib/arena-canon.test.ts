@@ -8,6 +8,8 @@ import {
   ARENA_ENTER_SOURCE,
   ARENA_ENTRY,
   ARENA_FEE_LINE,
+  ARENA_WIN_SHARE_LINE,
+  ARENA_WIN_SHARE_SOURCE,
   ARENA_GAME_START_CHST,
   ARENA_GAME_WINDOW,
   ARENA_GAME_WINDOW_LINE,
@@ -111,7 +113,8 @@ describe("mechanics match the official Arena guide and entry page (checked 2026-
     assert.match(entry, /200 Normies are on the map at once; the game opens with a random draw of 200/)
     assert.match(entry, /When one falls, a Normie that hasn't walked in yet takes its seat first/)
     assert.match(entry, /A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back into the draw and walks in again at random when a seat frees up and nobody new is waiting/)
-    assert.match(entry, /Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; up to 8 per wallet/)
+    assert.match(entry, /Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; there is no limit per wallet \(enter as many Normies as you hold\)/)
+    assert.doesNotMatch(entry, /8 per wallet|up to 8\b/) // the cap was removed after games 1 and 2 (official guide and entry page, checked 2026-12-01)
     assert.match(entry, /The Hive's own Normies fill empty space on the map; a round player always gets a seat before them/)
     assert.match(entry, /If a paid week never walks in, it comes back/)
     assert.doesNotMatch(entry, /another is drawn at random|so every Normie opted in plays|go back in line|rest wait in line/i)
@@ -253,11 +256,28 @@ describe("record card lines", () => {
   })
 })
 
+describe("who wins from game 3 (normiesART's announcement, Nov 30, 2026)", () => {
+  it("33% win: the top 10% win more than the 1 #PIXEL entry, another 23% get the entry back; sourced, a rule never an amount", () => {
+    assert.equal(
+      ARENA_WIN_SHARE_LINE,
+      "From game 3 (the first paid game, starting Mon Dec 7, 2026), about a third (33%) of the Normies that play win something: the top 10% by PX earned that week win more #PIXEL than their 1 #PIXEL entry, and another 23% get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners",
+    )
+    assert.equal(ARENA_WIN_SHARE_SOURCE, "https://x.com/normiesart/status/2127421908660437294")
+    assert.doesNotMatch(ARENA_WIN_SHARE_LINE, NEVER) // no prizes, pools, ETH, dollars or earnings language
+    assert.doesNotMatch(ARENA_WIN_SHARE_LINE, /\d+\s*#PIXEL(?! entry)|10,?000|\$/) // no amounts beyond the 1 #PIXEL entry
+    const block = arenaFactsBlock()
+    assert.ok(block.includes(ARENA_WIN_SHARE_LINE))
+    assert.ok(block.includes(ARENA_WIN_SHARE_SOURCE))
+    assert.match(block, /official guide may still show only the top 10%; may change/)
+  })
+})
+
 describe("copy lock on arena canon", () => {
   it("user-facing arena strings never use banned wording", () => {
     const corpus = [
       ARENA_ENTRY.join("\n"),
       ARENA_FEE_LINE,
+      ARENA_WIN_SHARE_LINE,
       ARENA_MAY_CHANGE,
       ARENA_GAME_WINDOW_LINE,
       arenaHeadStartTableText(),
