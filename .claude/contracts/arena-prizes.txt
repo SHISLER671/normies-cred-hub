@@ -1,0 +1,23 @@
+# Scope: settled Arena prizes on the record card and in Ask Zulo: the prize amount per ended round (as officially reported), "Prize won" as their sum, and a "no game running" state for the live block between games. No payout order, no net figure, no fee beside a prize, nothing on the wallet check or rank pages (Claude, 2026-12-13)
+# expires: 2026-12-27
+app/record/[tokenId]/page.tsx
+components/arena-round-history.tsx
+docs/zulo/ask.md
+docs/zulo/record-card-spec.md
+lib/agent-recommendations/arenaFacts.test.ts
+lib/agent-recommendations/arenaFacts.ts
+lib/agent-recommendations/ask-facts.test.ts
+lib/agent-recommendations/knowledge/dual-evaluation-and-pixel-market.md
+lib/agent-recommendations/loadKnowledge.ts
+lib/arena-canon.test.ts
+lib/arena-canon.ts
+lib/arena-live/**
+lib/official-status.test.ts
+lib/record-card/arena-rounds.test.ts
+lib/record-card/arena-rounds.ts
+lib/record-card/arena.test.ts
+lib/record-card/arena.ts
+lib/record-card/build.test.ts
+lib/record-card/fixtures/**
+lib/record-card/types.ts
+public/llms.txt
