@@ -1,0 +1,11 @@
+# Scope: Arena rank step 2: a Supabase table of trust-gate results (the two Pulse gate checks and the first-round date per Arena agent, each with when it was checked), a cron route that fills it in small batches, and the rank page reading it: gate status beside every listed agent, and a rank by win rate once an agent meets the minimum and passes the gate (Claude, 2026-12-13)
+# expires: 2026-12-27
+app/api/arena-rank/route.ts
+app/api/cron/arena-gate/route.ts
+app/arena/rank/page.tsx
+docs/zulo/record-card-spec.md
+lib/arena-rank/**
+package.json
+public/llms.txt
+supabase/sql/2026-12-13-arena-rank-gate.sql
+vercel.json
