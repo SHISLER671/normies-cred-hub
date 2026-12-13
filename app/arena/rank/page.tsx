@@ -12,6 +12,7 @@ import {
   arenaRankText,
   type ArenaRankResult,
 } from "@/lib/arena-rank/core"
+import { ARENA_GATE_MAX_AGE_DAYS, GATE_TABLE_UNREADABLE, type GateView } from "@/lib/arena-rank/gate"
 import { loadArenaRank } from "@/lib/arena-rank/load"
 import { ARENA_SITE, ARENA_STATUS_LINE } from "@/lib/official-status"
 import { checkRateLimitById, clientIdFromHeaders } from "@/lib/ratelimit"
@@ -45,10 +46,13 @@ async function answer(): Promise<View> {
 }
 
 const utcTime = (iso: string) => new Date(iso).toUTCString().replace(" GMT", " UTC")
+const gateText = (g: GateView) => (g.checked_at ? `${g.text} (checked ${utcTime(g.checked_at)})` : g.text)
 
 export default async function ArenaRankPage() {
   const view = await answer()
   const result = view.kind === "answer" ? view.result : null
+  const ranked = result?.kind === "ok" ? result.normies.filter((n) => n.rank !== null) : []
+  const building = result?.kind === "ok" ? result.normies.filter((n) => n.rank === null) : []
 
   return (
     <div className="zulo-chrome min-h-screen burn-page">
@@ -69,6 +73,11 @@ export default async function ArenaRankPage() {
           <p className="burn-small">{ARENA_RANK_MINIMUM_TEXT}.</p>
           <p className="burn-small">{ARENA_RANK_ORDER_TEXT}. Rounds played and wins are shown beside every Normie so anyone can check the math.</p>
           <p className="burn-small">
+            The trust gate is two Pulse checks, never a Pulse level: ERC-8004 registered, and clean ownership and delegation. NCH checks
+            them on a schedule, not on each visit, and shows when each was checked. A result older than {ARENA_GATE_MAX_AGE_DAYS} days,
+            or one that couldn&apos;t be read, ranks nobody.
+          </p>
+          <p className="burn-small">
             Agents only. There is no overall rank, and this is separate from Pulse: Pulse is trust, never skill.
           </p>
         </div>
@@ -85,12 +94,37 @@ export default async function ArenaRankPage() {
             <>
               <div className="burn-box" data-tag="Ranked">
                 <p className="burn-small">{arenaRankText(result)}.</p>
+                {ranked.length > 0 && (
+                  <table className="burn-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" style={{ whiteSpace: "nowrap" }}>Rank</th>
+                        <th scope="col" style={{ whiteSpace: "nowrap" }}>Normie</th>
+                        <th scope="col" style={{ whiteSpace: "nowrap" }}>Wins</th>
+                        <th scope="col" style={{ whiteSpace: "nowrap" }}>Rounds played</th>
+                        <th scope="col">Trust gate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ranked.map((n) => (
+                        <tr key={n.token_id}>
+                          <td>{n.rank}</td>
+                          <td style={{ whiteSpace: "nowrap" }}><a href={n.record_path}>#{n.token_id}</a></td>
+                          <td>{n.wins}</td>
+                          <td>{n.rounds_played}</td>
+                          <td>{gateText(n.gate)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
               <div className="burn-box" data-tag="Building a record">
                 <p className="burn-small">
                   {arenaRankCoverageText(result.coverage)}.{" "}
                   {result.coverage.rounds_differ ? "Listed by rounds played, then Normie number" : "Listed by Normie number"}: this order is not a rank.
                 </p>
+                {!result.gate_read && <p className="burn-small">{GATE_TABLE_UNREADABLE.text}, so nobody is ranked from them.</p>}
                 <table className="burn-table">
                   <thead>
                     <tr>
@@ -98,15 +132,17 @@ export default async function ArenaRankPage() {
                       <th scope="col" style={{ whiteSpace: "nowrap" }}>Rounds played</th>
                       <th scope="col" style={{ whiteSpace: "nowrap" }}>Wins</th>
                       <th scope="col">Where it stands</th>
+                      <th scope="col">Trust gate</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {result.normies.map((n) => (
+                    {building.map((n) => (
                       <tr key={n.token_id}>
                         <td style={{ whiteSpace: "nowrap" }}><a href={n.record_path}>#{n.token_id}</a></td>
                         <td>{n.rounds_played}</td>
                         <td>{n.wins}</td>
                         <td>{n.status_text}</td>
+                        <td>{gateText(n.gate)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -115,7 +151,8 @@ export default async function ArenaRankPage() {
                   Raw counts: {result.counts.listed} agents listed · {result.counts.ranked} ranked · {result.counts.not_enough_rounds} not enough rounds yet
                   {result.counts.not_enough_days > 0 ? ` · ${result.counts.not_enough_days} not enough days yet` : ""}
                   {result.counts.first_round_unchecked > 0 ? ` · ${result.counts.first_round_unchecked} first-round date not checked yet` : ""}
-                  {result.counts.gate_unchecked > 0 ? ` · ${result.counts.gate_unchecked} trust gate not checked yet` : ""}. Counts can change
+                  {result.counts.gate_unchecked > 0 ? ` · ${result.counts.gate_unchecked} trust gate not confirmed yet` : ""}
+                  {result.counts.gate_not_passed > 0 ? ` · ${result.counts.gate_not_passed} not past the trust gate` : ""}. Counts can change
                   while a round is in progress. Each Normie links to its record card. Source: {ARENA_RANK_SOURCE_LABEL}, as of{" "}
                   {utcTime(result.as_of)}.
                 </p>
