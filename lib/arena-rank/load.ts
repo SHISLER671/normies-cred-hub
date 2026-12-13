@@ -1,18 +1,19 @@
-// Arena skill rank, step 1: the reads (Claude, 2026-11-17). Read-only.
+// Arena skill rank: the reads (Claude, 2026-11-17; gate table 2026-12-13). Read-only.
 //
-// One page view reads at most ARENA_RANK_MAX_PAGES pages of `/arena/records?sort=rounds`, plus one round history for
-// each Normie that already has enough rounds (at most ARENA_RANK_MAX_HISTORY_READS), all through the polite Arena
-// reader (shared 60 s cache, backoff). It makes no Pulse check and no chain read.
+// One page view reads at most ARENA_RANK_MAX_PAGES pages of `/arena/records?sort=rounds` through the polite Arena
+// reader (shared 60 s cache, backoff) and the stored gate rows for the listed agents (one database read). It makes no
+// Pulse check, no chain read and no per-Normie Arena read: those are the cron job's (./gate-check.ts, ./gate-cron.ts).
 
 import { arenaGet } from "@/lib/arena-api"
-import { ARENA_RANK_MINIMUM } from "@/lib/record-card/arena"
-import { readArenaRounds, type ArenaRoundsRead } from "@/lib/record-card/arena-rounds"
+import type { ArenaRoundsRead } from "@/lib/record-card/arena-rounds"
 
-import { ARENA_RANK_MAX_HISTORY_READS, arenaAgents, buildArenaRank, readArenaRecords, type ArenaRankResult, type FirstRound } from "./core"
+import { arenaAgents, buildArenaRank, readArenaRecords, type ArenaRankResult, type ArenaRecordsRead, type FirstRound } from "./core"
+import type { GateRow } from "./gate"
+import { readGateRows } from "./gate-db"
 
 type Get = (path: string) => Promise<{ status: number; body: unknown }>
 
-async function getArena(path: string): Promise<{ status: number; body: unknown }> {
+export async function getArena(path: string): Promise<{ status: number; body: unknown }> {
   const r = await arenaGet(path)
   if (r.ok) return { status: r.status, body: r.data }
   if (r.reason === "http") return { status: r.status, body: null }
@@ -30,22 +31,12 @@ export function firstRoundFrom(read: ArenaRoundsRead): FirstRound {
   return { kind: "known", date: dates.reduce((a, b) => (a < b ? a : b)) }
 }
 
-export type ArenaRankDeps = { get: Get; now?: () => Date }
+export type ArenaRankDeps = { get: Get; readGates: (tokenIds: readonly number[]) => Promise<Map<number, GateRow> | null>; now?: () => Date }
 
 /** The rank page's answer. Never throws. */
-export async function loadArenaRank(deps: ArenaRankDeps = { get: getArena }): Promise<ArenaRankResult> {
+export async function loadArenaRank(deps: ArenaRankDeps = { get: getArena, readGates: readGateRows }): Promise<ArenaRankResult> {
   const now = (deps.now ?? (() => new Date()))()
-  const records = await readArenaRecords(deps.get)
-  const firstRounds = new Map<number, FirstRound>()
-  if (records.kind === "ok") {
-    // Only Normies that already have enough rounds need their first-round date; the rest are "not enough rounds yet".
-    const due = arenaAgents(records.rows).filter((r) => r.roundsPlayed >= ARENA_RANK_MINIMUM.rounds).slice(0, ARENA_RANK_MAX_HISTORY_READS)
-    await Promise.all(
-      due.map(async (row) => {
-        const history = await readArenaRounds(row.tokenId, deps.get).catch((): ArenaRoundsRead => ({ kind: "unavailable" }))
-        firstRounds.set(row.tokenId, firstRoundFrom(history))
-      }),
-    )
-  }
-  return buildArenaRank(records, firstRounds, now)
+  const records: ArenaRecordsRead = await readArenaRecords(deps.get)
+  const gates = records.kind === "ok" ? await deps.readGates(arenaAgents(records.rows).map((r) => r.tokenId)).catch(() => null) : null
+  return buildArenaRank(records, gates, now)
 }

@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/retention",
       "schedule": "17 19 * * *"
+    },
+    {
+      "path": "/api/cron/arena-gate",
+      "schedule": "41 */12 * * *"
     }
   ],
   "headers": [
