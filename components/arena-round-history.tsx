@@ -5,9 +5,10 @@ const utcTime = (iso: string) => new Date(iso).toUTCString().replace(" GMT", " U
 
 /**
  * A Normie's Arena rounds, newest first, with the raw counts beside the list. Official data only: which rounds it played
- * and each round's status and date. No per-round win and no amounts. A round in progress is never shown as an ending.
+ * and each round's status and date, and for an ended round the prize it was credited ("Won N #PIXEL"). No payout order,
+ * no fee beside a prize, no net. A round in progress is never shown as an ending.
  */
-export function ArenaRoundHistoryList({ history }: { history: ArenaRoundHistory }) {
+export function ArenaRoundHistoryList({ history, tokenId }: { history: ArenaRoundHistory; tokenId: number }) {
   const t = history.totals
   return (
     <div style={{ marginTop: 20 }}>
@@ -40,6 +41,12 @@ export function ArenaRoundHistoryList({ history }: { history: ArenaRoundHistory 
           </>
         )}
         Source: {history.source.label}, as of {utcTime(history.as_of)}.
+        {history.rounds.some((r) => (r.prize ?? 0) > 0) || history.prize_total === 0 ? (
+          <>
+            {" "}Prizes are the amounts the official data says this Normie was credited in rounds that have ended. Don&apos;t take our word for
+            it: <a href={`https://api.normies.art/arena/normie/${tokenId}/rounds`} target="_blank" rel="noopener noreferrer">check the official round list</a>.
+          </>
+        ) : null}
       </p>
     </div>
   )

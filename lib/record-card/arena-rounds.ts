@@ -1,13 +1,13 @@
 // Arena round history for the record card (Claude, 2026-11-17). Read-only.
 //
 // Reads `GET /arena/normie/{id}/rounds` through the polite Arena reader and turns it into a list of rounds. Rules:
-//   - Official data only, and only what it states: the round number, whether the Normie played, the round's status and its
-//     date. No per-round win: the API's `payoutOrder`, `prize` and `refund` are never read, and nothing is inferred from
-//     them. The total wins figure on the card still comes only from `wins` on `GET /arena/normie/{id}`.
+//   - Official data only, and only what it states: the round number, whether the Normie played, the round's status and
+//     date, and for an ENDED round the prize it was credited (`prize`, in #PIXEL; Ryan, 2026-12-13: show per-round
+//     prize amounts). A prize is read only from a round whose status is "ended": never from an open one.
+//   - Never read or shown: `payoutOrder` beyond checking it is there (no place or rank is made from it), `charged` (a
+//     fee is never set beside a prize, and no net is worked out), `refund`, `pool`, `players`, `winners`.
 //   - A round with status "open" is "Round in progress". It is never an ending and never a win.
 //   - Any status other than the four in ARENA_ROUND_STATUSES means "couldn't read that round".
-//   - No #PIXEL amounts here: `charged`, `prize`, `refund` and `pool` are never read. (Settled per-Normie prizes are
-//     allowed by AGENTS.md "Numbers yes, advice never", but wait until an ended round's real shape has been seen.)
 //   - Paging is by `offset` (the documented query key). At most ARENA_ROUNDS_MAX_PAGES pages are read per card.
 //   - The list's order is not trusted: rounds are sorted here, newest first.
 //   - "Couldn't read" (network error, pause, bad body) is kept apart from "not found" (404) and "empty" (no rounds).
@@ -30,6 +30,7 @@ export const ARENA_ROUND_TEXT = {
   in_progress: "Round in progress",
   played: "Played",
   did_not_play: "Did not play",
+  won: (prize: number) => `Won ${prize} #PIXEL`,
   cancelled: "Round cancelled",
   not_started: "Not started yet",
   unreadable: "Couldn't read this round",
@@ -64,7 +65,29 @@ function parseRound(raw: unknown): ArenaRoundEntry | null {
   if (status === "open") return { round, state: "in_progress", played, text: ARENA_ROUND_TEXT.in_progress, date }
   if (status === "upcoming") return { round, state: "not_started", played, text: ARENA_ROUND_TEXT.not_started, date }
   if (status === "cancelled") return { round, state: "cancelled", played, text: ARENA_ROUND_TEXT.cancelled, date }
-  return { round, state: "ended", played, text: played ? ARENA_ROUND_TEXT.played : ARENA_ROUND_TEXT.did_not_play, date }
+  // An ended round: the prize it was credited, if any. `prize` null (with `payoutOrder` null) = no prize. A prize must
+  // be a whole number of #PIXEL and come with a whole-number `payoutOrder`; anything else can't be read.
+  let prize = 0
+  if (r.prize !== null && r.prize !== undefined) {
+    const amount = wholeNumber(r.prize)
+    if (amount === null || wholeNumber(r.payoutOrder) === null) {
+      return { round, state: "unreadable", played: null, text: ARENA_ROUND_TEXT.unreadable, date }
+    }
+    prize = amount
+  } else if (r.payoutOrder !== null && r.payoutOrder !== undefined) {
+    return { round, state: "unreadable", played: null, text: ARENA_ROUND_TEXT.unreadable, date }
+  }
+  const text = prize > 0 ? ARENA_ROUND_TEXT.won(prize) : played ? ARENA_ROUND_TEXT.played : ARENA_ROUND_TEXT.did_not_play
+  return { round, state: "ended", played, text, date, prize }
+}
+
+/**
+ * Prizes credited across the ended rounds listed, in #PIXEL. Null when the total can't be trusted: the list is
+ * incomplete (the official data has more rounds than NCH reads) or a round couldn't be read. Open rounds add nothing.
+ */
+export function arenaPrizeTotal(rounds: readonly ArenaRoundEntry[], complete: boolean): number | null {
+  if (!complete || rounds.some((r) => r.state === "unreadable")) return null
+  return rounds.reduce((sum, r) => sum + (r.state === "ended" ? (r.prize ?? 0) : 0), 0)
 }
 
 /**
@@ -155,7 +178,7 @@ export function buildArenaRoundHistory(tokenId: number, read: ArenaRoundsRead, a
     return { ...base, status: "not_found", status_text: "The official data has no round list for this Normie", rounds: [], totals: null, complete: null }
   }
   if (read.rounds.length === 0) {
-    return { ...base, status: "empty", status_text: "No rounds listed yet", rounds: [], totals: arenaRoundTotals([]), complete: read.complete }
+    return { ...base, status: "empty", status_text: "No rounds listed yet", rounds: [], totals: arenaRoundTotals([]), complete: read.complete, prize_total: arenaPrizeTotal([], read.complete) }
   }
   const n = read.rounds.length
   return {
@@ -167,5 +190,6 @@ export function buildArenaRoundHistory(tokenId: number, read: ArenaRoundsRead, a
     rounds: read.rounds,
     totals: arenaRoundTotals(read.rounds),
     complete: read.complete,
+    prize_total: arenaPrizeTotal(read.rounds, read.complete),
   }
 }

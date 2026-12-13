@@ -108,6 +108,24 @@ export function parseLiveRound(raw: unknown): LiveRound | null {
   return { game, phase: r.phase, endsAt, players }
 }
 
+export const ARENA_LIVE_BETWEEN_GAMES_TEXT = "No game is running right now"
+
+/**
+ * The break between games, seen live on 2026-12-13 (fixtures/standing-7141-break.json, arena-week-break.json): the week
+ * reports `phase: "break"` with the next `game` number and its `start` (milliseconds), and the standing reports
+ * `game: null` with the Normie's `where: "out"` and no rank. Both must say so; anything else is not a break.
+ */
+export function parseLiveBreak(raw: { standing: unknown; week: unknown }, tokenId: number): { game: number; startsAt: string } | null {
+  const week = obj(raw.week)
+  const standing = obj(raw.standing)
+  if (!week || week.ok !== true || week.phase !== "break" || !standing || standing.ok !== true || standing.game !== null) return null
+  const row = obj(obj(standing.normies)?.[String(tokenId)])
+  if (!row || row.where !== "out" || "rank" in row) return null
+  const game = int(week.game)
+  const startsAt = isoFromMs(week.start)
+  return game === null || game < 1 || startsAt === null ? null : { game, startsAt }
+}
+
 export function arenaLiveUnavailable(tokenId: number, asOf: string): ArenaLive {
   return { status: "unavailable", status_text: ARENA_LIVE_UNAVAILABLE_TEXT, source: { label: ARENA_LIVE_SOURCE_LABEL, refs: ARENA_LIVE_REFS(tokenId) }, as_of: asOf }
 }
@@ -117,6 +135,16 @@ export function arenaLiveUnavailable(tokenId: number, asOf: string): ArenaLive {
  * same game; otherwise the whole block is unavailable.
  */
 export function buildArenaLive(tokenId: number, raw: { standing: unknown; normie: unknown; week: unknown }, asOf: string): ArenaLive {
+  const next = parseLiveBreak(raw, tokenId)
+  if (next) {
+    return {
+      status: "between_games",
+      status_text: ARENA_LIVE_BETWEEN_GAMES_TEXT,
+      next_game: { game: next.game, starts_at: next.startsAt },
+      source: { label: ARENA_LIVE_SOURCE_LABEL, refs: ARENA_LIVE_REFS(tokenId) },
+      as_of: asOf,
+    }
+  }
   const standing = parseLiveStanding(raw.standing, tokenId)
   const counts = parseLiveCounts(raw.normie, tokenId)
   const round = parseLiveRound(raw.week)

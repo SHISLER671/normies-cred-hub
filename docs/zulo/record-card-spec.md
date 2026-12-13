@@ -114,7 +114,7 @@ type Field<T> = {
 | `sectors.arena.record.wins` | `wins` | pending until a round is played, then verified |
 | `sectors.arena.record.losses` | none | pending: the official data doesn't publish losses |
 | `sectors.arena.record.pixels_net` | none, ever | **Retired, always null**: pending with reason "Replaced by prize_won. NCH does not show net figures." A net figure (prize minus fees) is returns math, which AGENTS.md bans. The field stays only because the API is additive |
-| `sectors.arena.record.prize_won` | not built yet | pending: shown once a round has ended and its results are official. It will be the sum of prizes this Normie actually won in ended rounds, with source, as-of time and the official link. Fees are never subtracted from it or shown beside it. UI label "Prize won" |
+| `sectors.arena.record.prize_won` | `GET /arena/normie/{id}/rounds` → `prize`, summed over ended rounds | verified when the round list was read in full and the sum equals `pixelsWon` on `GET /arena/normie/{id}`; otherwise pending with the reason. In #PIXEL (`unit`), with `source_url` (the official round list). Fees are never subtracted from it or shown beside it. UI label "Prize won" (built 2026-12-13) |
 | `sectors.arena.record.last_match_at` | `lastRound` is a round number, not a time | pending |
 
 `sectors.arena.entry.state` (official `state` in plain words: active, short, cleared, not registered), `entry.agent_id` (official `agentId`) and `entry.skins` (a count): verified, from `GET /arena/normie/{id}`, when the official data gives them. Every Arena read goes through `lib/arena-api.ts` (allowlisted paths, a shared 60 s cache, backoff on 429/503 and on repeated failures).
@@ -131,6 +131,8 @@ type Field<T> = {
 | `totals` | Raw counts that add up to `listed`: `played` and `did_not_play` (finished rounds only), `in_progress`, `cancelled`, `not_started`, `unreadable`. Null when the list wasn't read |
 | `complete` | False when the official data had more rounds than NCH reads (at most `max_pages` = 2 pages, paged by `offset`) |
 | `source`, `as_of` | "Official Arena data (api.normies.art)", the route, and when NCH read it |
+
+**Settled prizes (2026-12-13, Ryan: show per-round prize amounts).** An ended round the Normie was credited a prize in reads "Won N #PIXEL" and carries `prize` (whole #PIXEL; 0 = none). `round_history.prize_total` is their sum, or null when the list is incomplete or has an unreadable round. A prize is read only from a round whose status is `ended`, and only when `prize` is a whole number that comes with a whole-number `payoutOrder`. Never shown: the payout order or any place made from it, `charged` (no fee beside a prize, no net), `refund`, `pool`. Seen in real data: three ended rounds, a winner (`prize` "8", "3", "3") and a non-winner (`prize` and `payoutOrder` null); `refund` has never been non-null. The paragraph below predates this for per-round wins.
 
 Round texts: an open round is "Round in progress" (never an ending, never a win); a finished round is "Played" or "Did not play"; "Round cancelled" and "Not started yet" follow the official status. Any status other than `open`, `upcoming`, `ended` or `cancelled`, or a `played` that isn't true/false, is "Couldn't read this round". There is no per-round win: `payoutOrder`, `prize` and `refund` are never read and nothing is inferred from them; total wins still come only from `wins` on `GET /arena/normie/{id}`. No amounts (`charged`, `prize`, `refund`, `pool`) are read. If any page can't be read the whole block is `unavailable`, and the API route then answers `Cache-Control: no-store`. Seen in real data so far: one round, status `open` (fixture `arena-normie-7141-rounds.json`); `ended`, `cancelled`, `played: false` and a second page are covered by synthetic tests only.
 
@@ -155,6 +157,8 @@ Routes: `GET /api/world/normie/{id}` is listed in the Arena site's own `llms.txt
 - `worth`, `passPrice`, `entryFees`, `sponsorship`, `entryPrice` and anything in ETH or USD: never read.
 - `level` in the Arena response is the Canvas level; it stays in the identity block and is never presented as an Arena record.
 - The `/api/world/live` stream, wallet-signed POST routes and admin routes are never called.
+
+**Between games (2026-12-13).** When the Arena site reports `phase: "break"` on `arena-week` and, on `standing`, `game: null` with the Normie's `where: "out"` and no rank, `sectors.arena.live` is `status: "between_games"` ("No game is running right now") with `next_game: { game, starts_at }` from the week's `game` and `start`. Both routes must say so; any other shape is still `unavailable`.
 
 ### 3.2b Current round pool (built 2026-11-18, Claude)
 

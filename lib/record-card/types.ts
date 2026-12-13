@@ -142,7 +142,7 @@ export type ArenaRecord = {
    * Prizes this Normie actually won in ended rounds, summed (#PIXEL). Pending until settled prizes are built. Fees are
    * never subtracted from it or shown beside it. Optional so older cached cards still type-check.
    */
-  prize_won?: Field<number>
+  prize_won?: Field<number> & { unit?: "#PIXEL"; source_url?: string }
   last_match_at: Field<string>
 }
 
@@ -216,6 +216,8 @@ export type ArenaRoundPool = {
  */
 export type ArenaLive =
   | { status: "unavailable"; status_text: string; source: { label: string; refs: string[] }; as_of: string }
+  /** No game is running: the Arena site reports the break between games. `starts_at` is ISO-8601 UTC. */
+  | { status: "between_games"; status_text: string; next_game: { game: number; starts_at: string }; source: { label: string; refs: string[] }; as_of: string }
   | {
       status: "ok"
       /** "The Arena currently reports #N of M". */
@@ -250,8 +252,13 @@ export type ArenaRoundEntry = {
   state: "in_progress" | "ended" | "cancelled" | "not_started" | "unreadable"
   /** Official `played`. Null when the round couldn't be read. */
   played: boolean | null
-  /** Plain words for the UI: "Round in progress", "Played", "Did not play", "Round cancelled", "Not started yet", "Couldn't read this round". */
+  /** Plain words for the UI: "Round in progress", "Won N #PIXEL", "Played", "Did not play", "Round cancelled", "Not started yet", "Couldn't read this round". */
   text: string
+  /**
+   * The prize this Normie was credited in this round, in #PIXEL (official `prize`). Set only on an ended round; 0 = no
+   * prize. Never set on a round in progress. Optional so older cached cards still type-check.
+   */
+  prize?: number
   /** The round's official `timestamp` as ISO-8601 UTC, or null when it isn't given. */
   date: string | null
 }
@@ -277,6 +284,11 @@ export type ArenaRoundHistory = {
   totals: ArenaRoundTotals | null
   /** False when the official data had more rounds than the pages NCH reads. Null when the list wasn't read. */
   complete: boolean | null
+  /**
+   * Prizes credited across the ended rounds listed, in #PIXEL. Null when the list wasn't read, is incomplete, or has a
+   * round that couldn't be read. Optional so older cached cards still type-check.
+   */
+  prize_total?: number | null
   /** The most pages NCH reads for one card. */
   max_pages: number
   source: { kind: "official_api"; ref: string; label: string }

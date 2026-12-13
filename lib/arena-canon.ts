@@ -308,7 +308,7 @@ export function arenaHeadStartTableText(): string {
  * the ARENA FACTS block and composePrompt, so the two can't drift.
  */
 export const ARENA_MONEY_RULE =
-  'Arena money: state an official figure only when it is in your context (today that is the "Current round pool" line and the "Who wins" share in ARENA FACTS), exactly as given, with its source, as-of time and official link. Never predict an outcome, never give or estimate what any one Normie might get or its part of a pool, never do returns math or set a fee against a pool, never convert #PIXEL to ETH or dollars, never state a wallet\'s balance or winnings, and never suggest that anyone pay, enter or add funds.'
+  'Arena money: state an official figure only when it is in your context (today that is the "Current round pool" line, the "Who wins" share in ARENA FACTS, and a named Normie\'s settled prizes: "Won N #PIXEL" for a round that has ended, and its "Prize won" total), exactly as given, with its source, as-of time and official link. Never predict an outcome, never give or estimate what any one Normie might get or its part of a pool, never do returns math or set a fee against a pool, never convert #PIXEL to ETH or dollars, never state a wallet\'s balance or winnings, and never suggest that anyone pay, enter or add funds. A settled prize is only what the official data says a Normie was credited in an ended round: never set it beside a fee, never work out a net or a return from it, and never state its payout order.'
 
 /** The ARENA FACTS block for Ask's system prompt. Facts and tables only; no prizes, pools, payouts or odds. */
 export function arenaFactsBlock(): string {
