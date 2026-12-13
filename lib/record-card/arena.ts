@@ -74,6 +74,11 @@ export type ArenaSnapshot = {
   agent_id?: number | null
   /** Official `skins`: how many skins it has bought (a count, never an amount). */
   skins?: number | null
+  /**
+   * Official `pixelsWon`: prizes credited to this Normie so far, in #PIXEL. Read only to cross-check the sum of its
+   * per-round prizes before "Prize won" is shown. Never netted against anything.
+   */
+  pixels_won?: number | null
 }
 
 export const ARENA_STATES = ["unregistered", "active", "short", "cleared"] as const
@@ -119,7 +124,8 @@ export const NOT_IN_OFFICIAL_DATA = "not in official data"
  * Parse `GET /arena/normie/{id}` (shape live since the launch-weekend migration (block 26421529)). Strict: the token id must match, roundsPlayed
  * and wins must be whole numbers with wins <= roundsPlayed, lastRound a whole number (or null before any round), and
  * registered and inCurrentRound booleans. Anything else, including the old launch-weekend shape, is refused (null).
- * Fields NCH doesn't show (level, balance, pixelsWon, pixelsCharged, pixelsRefunded, deposited, withdrawn) are not read.
+ * Fields NCH doesn't show (level, balance, pixelsCharged, pixelsRefunded, deposited, withdrawn) are not read. `pixelsWon`
+ * is read only to cross-check the per-round prizes (see prizeWonField).
  * `state`, `registeredRound`, `agentId` and `skins` are read when they have the documented types; otherwise they're
  * unknown (null) and the rest of the answer still stands.
  */
@@ -151,6 +157,7 @@ export function parseArenaNormie(raw: unknown, tokenId: number): Omit<ArenaSnaps
     registered_round: wholeNumber(r.registeredRound),
     agent_id: wholeNumber(r.agentId),
     skins: wholeNumber(r.skins),
+    pixels_won: wholeNumber(r.pixelsWon),
   }
 }
 
@@ -295,8 +302,38 @@ function pendingField<T>(reason: string, asOf: string, ref = "official Arena dat
  * whatever the source data says. `prize_won` replaces it.
  */
 export const ARENA_NET_RETIRED_REASON = "Replaced by prize_won. NCH does not show net figures."
-/** Until settled prizes are built: the sum of prizes this Normie actually won in ended rounds. Fees are never subtracted or shown beside it. */
+/** For a Normie that hasn't played a round yet. Once it has, see prizeWonField. */
 export const ARENA_PRIZE_WON_PENDING = "shown once a round has ended and its results are official"
+
+export const ARENA_ROUNDS_URL = (tokenId: number) => `https://api.normies.art/arena/normie/${tokenId}/rounds`
+export const ARENA_PRIZE_WON_UNCHECKED = "the round list couldn't be read in full, so the total isn't shown"
+export const ARENA_PRIZE_WON_MISMATCH = "the official per-round prizes and the official total don't agree right now, so no total is shown"
+
+/**
+ * "Prize won": the sum of prizes this Normie was actually credited in ended rounds, in #PIXEL. Shown only when the round
+ * list was read in full and its sum equals the official `pixelsWon`; otherwise it stays pending with the reason. Fees
+ * are never subtracted from it or shown beside it, and nothing is projected for a round still in progress.
+ */
+function prizeWonField(
+  tokenId: number,
+  snap: ArenaSnapshot,
+  history: ArenaRoundHistory | undefined,
+  asOf: string,
+  ref: string,
+): Field<number> & { unit?: "#PIXEL"; source_url?: string } {
+  const total = history?.prize_total
+  if (total === null || total === undefined) return pendingField<number>(ARENA_PRIZE_WON_UNCHECKED, asOf, ref)
+  if (snap.pixels_won === null || snap.pixels_won === undefined || snap.pixels_won !== total) return pendingField<number>(ARENA_PRIZE_WON_MISMATCH, asOf, ref)
+  return {
+    value: total,
+    label: "verified",
+    unit: "#PIXEL",
+    source: { kind: "official_api", ref: `GET /arena/normie/${tokenId}/rounds → prize, summed over ended rounds (equals GET /arena/normie/${tokenId} → pixelsWon)` },
+    source_url: ARENA_ROUNDS_URL(tokenId),
+    as_of: asOf,
+    ...(snap.block !== null ? { source_block: snap.block } : {}),
+  }
+}
 
 function retiredNetField(asOf: string, ref?: string): Field<number> {
   return pendingField<number>(ARENA_NET_RETIRED_REASON, asOf, ref)
@@ -441,7 +478,7 @@ export async function loadArenaSector(
       wins: playingRound !== null ? { ...wins, label: "round in progress" as const } : wins,
       losses: pendingField("the official data doesn't publish losses", asOf, ref),
       pixels_net: retiredNetField(asOf, ref),
-      prize_won: pendingField(ARENA_PRIZE_WON_PENDING, asOf, ref),
+      prize_won: prizeWonField(tokenId, snap, roundHistory.round_history, asOf, ref),
       last_match_at: pendingField("the official data gives the last round's number, not its time", asOf, ref),
     },
     rank: NOT_RANKED,

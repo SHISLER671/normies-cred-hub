@@ -10,6 +10,7 @@ import {
   ARENA_ROUND_STATUSES,
   ARENA_ROUNDS_MAX_PAGES,
   ARENA_ROUNDS_SOURCE_LABEL,
+  arenaPrizeTotal,
   arenaRoundTotals,
   buildArenaRoundHistory,
   parseArenaNormieRounds,
@@ -104,11 +105,31 @@ describe("parseArenaNormieRounds is strict", () => {
       [2, "ended", "Did not play"],
     ])
   })
-  it("synthetic: payoutOrder, prize and refund never change the answer", () => {
+  it("synthetic: refund, charged, pool, players and winners never change the answer; only an ended round's prize does", () => {
+    // Replaces "payoutOrder, prize and refund never change the answer" (Ryan, 2026-12-13: show per-round prize amounts).
     const plain = parseArenaNormieRounds(page([row({ status: "ended" })]), 7141)
-    const paid = parseArenaNormieRounds(page([row({ status: "ended", payoutOrder: 1, prize: "150", refund: "5", winners: 3 })]), 7141)
-    assert.deepEqual(paid, plain)
-    assert.doesNotMatch(JSON.stringify(paid), /win|won|prize|refund|payout|pool|150/i)
+    const noisy = parseArenaNormieRounds(page([row({ status: "ended", refund: "5", charged: "7", pool: "999", players: 3, winners: 2 })]), 7141)
+    assert.deepEqual(noisy, plain)
+    assert.deepEqual(plain?.rounds[0], { round: 1, state: "ended", played: true, text: "Played", date: "2026-11-16T19:00:23.000Z", prize: 0 })
+    const paid = parseArenaNormieRounds(page([row({ status: "ended", payoutOrder: 6, prize: "150", refund: "5", charged: "7", pool: "999" })]), 7141)
+    assert.deepEqual(paid?.rounds[0], { round: 1, state: "ended", played: true, text: "Won 150 #PIXEL", date: "2026-11-16T19:00:23.000Z", prize: 150 })
+    assert.doesNotMatch(JSON.stringify(paid), /refund|payout|pool|charged|999|"5"|"7"|\b6\b/, "no payout order, fee, refund or pool reaches the output")
+  })
+  it("a prize is read only from an ended round: an open, upcoming or cancelled round never shows one", () => {
+    for (const status of ["open", "upcoming", "cancelled"]) {
+      const parsed = parseArenaNormieRounds(page([row({ status, payoutOrder: 1, prize: "150" })]), 7141)
+      assert.ok(!("prize" in (parsed?.rounds[0] ?? {})), status)
+      assert.doesNotMatch(JSON.stringify(parsed), /150|Won/, status)
+    }
+  })
+  it("strict on the prize: digits with a payout order, or nothing; anything else is 'couldn't read this round'", () => {
+    for (const bad of [{ prize: "8.5", payoutOrder: 1 }, { prize: "-3", payoutOrder: 1 }, { prize: "lots", payoutOrder: 1 }, { prize: true, payoutOrder: 1 }, { prize: "8", payoutOrder: null }, { prize: "8" , payoutOrder: "first" }, { prize: null, payoutOrder: 4 }]) {
+      const parsed = parseArenaNormieRounds(page([row({ status: "ended", ...bad })]), 7141)
+      assert.equal(parsed?.rounds[0].state, "unreadable", JSON.stringify(bad))
+      assert.ok(!("prize" in (parsed?.rounds[0] ?? {})))
+    }
+    assert.equal(parseArenaNormieRounds(page([row({ status: "ended", prize: 8, payoutOrder: "2" })]), 7141)?.rounds[0].prize, 8)
+    assert.equal(parseArenaNormieRounds(page([row({ status: "ended", prize: "0", payoutOrder: 9 })]), 7141)?.rounds[0].text, "Played", "a prize of 0 is not a win")
   })
   it("synthetic: cancelled and upcoming rounds are shown as the API states them", () => {
     const parsed = parseArenaNormieRounds(page([row({ round: 5, status: "upcoming", played: false }), row({ round: 4, status: "cancelled" })]), 7141)
@@ -244,7 +265,8 @@ describe("on the record card's Arena sector", () => {
   it("the block carries no prize, pool, payout, refund or #PIXEL wording, and no per-round win", async () => {
     const { arena } = await sector({ "/arena/normie/7141": ok(ZULO), "/arena/status": ok(STATUS_OPEN), [P1]: ok(ROUNDS) })
     const text = JSON.stringify(arena.round_history)
-    assert.doesNotMatch(text, /prize|pool|payout|refund|pixel|charged|win|won/i)
+    // The round is open, so there is no prize on it; the block's only prize wording is its `prize_total` key (0).
+    assert.doesNotMatch(text.replace(/"prize_total":0/, ""), /prize|pool|payout|refund|pixel|charged|win|won/i)
   })
   it("a failed round-list read doesn't fail the sector and isn't shown as empty", async () => {
     const { arena } = await sector({ "/arena/normie/7141": ok(ZULO), "/arena/status": ok(STATUS_OPEN) })
@@ -271,5 +293,46 @@ describe("on the record card's Arena sector", () => {
     const arena = await loadArenaSector(7141, NOW, { status: "COMING_SOON", sources: [officialArenaSource(s.get)] })
     assert.equal(arena.round_history, undefined)
     assert.deepEqual(s.asked, [])
+  })
+})
+
+describe("settled prizes (real responses read 2026-12-13: three ended rounds)", () => {
+  const WINNER = fixture("arena-normie-1-rounds-3-ended") as { rounds: Record<string, unknown>[] }
+  const ZULO3 = fixture("arena-normie-7141-rounds-3-ended") as { rounds: Record<string, unknown>[] }
+  it("the real rows: a winner has a digit-string prize and a payout order; a non-winner has both null", () => {
+    assert.deepEqual(WINNER.rounds.map((r) => [r.round, r.status, r.prize, typeof r.payoutOrder]), [[3, "ended", "8", "number"], [2, "ended", "3", "number"], [1, "ended", "3", "number"]])
+    assert.deepEqual(ZULO3.rounds.map((r) => [r.round, r.status, r.prize, r.payoutOrder]), [[3, "ended", null, null], [2, "ended", null, null], [1, "ended", null, null]])
+  })
+  it("the fixtures hold no real wallet address or tx hash", () => {
+    for (const hex of JSON.stringify([WINNER, ZULO3]).match(/0x[0-9a-fA-F]{40,64}/g) ?? []) assert.match(hex, /^0x(.)\1+$/, hex)
+  })
+  it("#1: Won 8, 3 and 3 #PIXEL, newest first, total 14", () => {
+    const parsed = parseArenaNormieRounds(WINNER, 1)
+    assert.deepEqual(parsed?.rounds.map((r) => [r.round, r.text, r.prize]), [[3, "Won 8 #PIXEL", 8], [2, "Won 3 #PIXEL", 3], [1, "Won 3 #PIXEL", 3]])
+    const block = buildArenaRoundHistory(1, { kind: "ok", rounds: parsed?.rounds ?? [], complete: true }, NOW)
+    assert.equal(block.prize_total, 14)
+    assert.deepEqual(block.totals, { listed: 3, played: 3, did_not_play: 0, in_progress: 0, cancelled: 0, not_started: 0, unreadable: 0 })
+  })
+  it("#7141: three rounds played, no prize, total 0", () => {
+    const parsed = parseArenaNormieRounds(ZULO3, 7141)
+    assert.deepEqual(parsed?.rounds.map((r) => [r.round, r.text, r.prize]), [[3, "Played", 0], [2, "Played", 0], [1, "Played", 0]])
+    assert.equal(buildArenaRoundHistory(7141, { kind: "ok", rounds: parsed?.rounds ?? [], complete: true }, NOW).prize_total, 0)
+  })
+  it("the payout order, the fee charged, the pool and the round's winner and player counts never reach the block", () => {
+    const parsed = parseArenaNormieRounds(WINNER, 1)
+    const text = JSON.stringify(buildArenaRoundHistory(1, { kind: "ok", rounds: parsed?.rounds ?? [], complete: true }, NOW))
+    assert.doesNotMatch(text, /payout|order|charged|fee|pool|refund|winners|players|\b201\b|\b932\b|\b67\b|\b94\b|\bnet\b/i)
+  })
+  it("no total when it can't be trusted: an incomplete list, an unreadable round, or a list that wasn't read", () => {
+    const rounds = parseArenaNormieRounds(WINNER, 1)?.rounds ?? []
+    assert.equal(arenaPrizeTotal(rounds, false), null)
+    assert.equal(arenaPrizeTotal([...rounds, { round: 4, state: "unreadable", played: null, text: "Couldn't read this round", date: null }], true), null)
+    assert.equal(buildArenaRoundHistory(1, { kind: "unavailable" }, NOW).prize_total, undefined)
+    assert.equal(buildArenaRoundHistory(1, { kind: "not_found" }, NOW).prize_total, undefined)
+    assert.equal(buildArenaRoundHistory(1, { kind: "ok", rounds: [], complete: true }, NOW).prize_total, 0)
+  })
+  it("synthetic: a round in progress adds nothing to the total", () => {
+    const rounds = parseArenaNormieRounds(page([row({ round: 4, status: "open", prize: "50", payoutOrder: 1 }), row({ round: 3, status: "ended", prize: "8", payoutOrder: 6 })]), 7141)?.rounds ?? []
+    assert.equal(arenaPrizeTotal(rounds, true), 8)
   })
 })

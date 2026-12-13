@@ -49,6 +49,16 @@ const read = (tokenId: number, sector: ArenaSector | null): AskArenaRead => ({ t
 
 /** Wording Ask must never get from the Arena data: amounts and the words around them. */
 const MONEY = /prize|pool|payout|refund|winnings|sponsor|charged|deposit|withdraw|balance|#?PIXEL|\bpixels?\b|\bPX\b|\bETH\b|\$/i
+/**
+ * The block without its settled-prize lines (2026-12-13: per-round prizes and the "prize won" total are shown as
+ * officially reported). Every older "no money wording" ban still applies to everything else; the prize lines have
+ * their own tests below.
+ */
+const besidesPrizes = (text: string) =>
+  text
+    .split("\n")
+    .filter((l) => !/^\s+prize won: /.test(l) && !l.startsWith("- Prizes: ") && !/^\s+Round \d+ · .*Won \d+ #PIXEL$/.test(l))
+    .join("\n")
 
 function context(mentioned: number[], arenaReads?: AskArenaRead[]): ZuloRecommendationContext {
   return {
@@ -120,7 +130,7 @@ describe("Zulo (#7141) from the three real responses", () => {
   })
   it("the block has no prize, pool, payout or #PIXEL amount wording, and none of the API's amounts", async () => {
     const block = askArenaBlock([read(7141, await zuloSector())], [7141], ORIGIN)
-    assert.doesNotMatch(block, MONEY)
+    assert.doesNotMatch(besidesPrizes(block), MONEY)
     assert.doesNotMatch(block, /\b200\b/, "the round's pool figure from the real response never reaches the prompt")
   })
   it("synthetic: amounts on every official response still never reach the block", async () => {
@@ -132,10 +142,13 @@ describe("Zulo (#7141) from the three real responses", () => {
       "/arena/normie/7141/rounds": ok({ tokenId: "7141", rounds: [round], hasMore: false }),
     })
     const block = askArenaBlock([read(7141, sector)], [7141], ORIGIN)
-    assert.doesNotMatch(block, MONEY)
-    assert.doesNotMatch(block, /777|888|999|666|555|444|333|222|1111/)
-    assert.match(block, /Round 1 · 2026-11-16 · Played/)
-    assert.doesNotMatch(block.split("Rules for this block:")[0], /\bwon\b|\bwinner/i, "no per-round win in the facts")
+    assert.doesNotMatch(besidesPrizes(block), MONEY)
+    // 2026-12-13: the settled prize of an ended round is shown; every other amount still never reaches the block.
+    assert.doesNotMatch(block, /777|888|999|666|555|333|222|1111/)
+    assert.match(block, /Round 1 · 2026-11-16 · Won 444 #PIXEL/)
+    assert.equal((block.match(/444/g) ?? []).length, 1, "the prize appears once, on its round")
+    assert.match(block, /prize won: no total shown \(the official per-round prizes and the official total don't agree right now/, "444 is not the official total (888), so no total is given")
+    assert.doesNotMatch(besidesPrizes(block.split("Rules for this block:")[0]), /\bwon\b|\bwinner/i, "no win wording apart from the settled prize itself")
   })
 })
 
@@ -229,7 +242,7 @@ describe("in the composed prompt", () => {
     assert.ok(start >= 0)
     const end = withReads.indexOf("\n=== ", start + 4)
     const added = withReads.slice(start, end === -1 ? undefined : end)
-    assert.doesNotMatch(added, MONEY)
+    assert.doesNotMatch(besidesPrizes(added), MONEY)
     assert.equal(withReads.replace(added, "").replace(/\n{2,}/g, "\n"), without.replace(/\n{2,}/g, "\n"), "nothing else in the prompt changed")
   })
   it("the raw Arena reads are not dumped into the context JSON", async () => {
@@ -275,10 +288,10 @@ describe("the Arena site's live standing (real responses in lib/arena-live/fixtu
   })
   it("the facts carry no prize, pool, payout, projection or conversion wording, and none of the response's money figures", async () => {
     const facts = askArenaLines(read(7141, await withLive()), ORIGIN)
-    assert.doesNotMatch(facts, FORBIDDEN)
+    assert.doesNotMatch(besidesPrizes(facts), FORBIDDEN)
     assert.doesNotMatch(facts, /5241|2\.878|1821|\b200\b|\b75\b/, "worth, pool and winner-count figures never reach the prompt")
     assert.doesNotMatch(facts, /Elus|Whiskerwood|Liar|Brave|Generous/, "no names, titles or story text from the Arena response")
-    assert.doesNotMatch(facts, /#PIXEL/)
+    assert.doesNotMatch(besidesPrizes(facts), /#PIXEL/)
   })
   it("the live rule is added only when a Normie has a live block", async () => {
     assert.doesNotMatch(askArenaBlock([read(7141, await zuloSector())], [7141], ORIGIN), /Live standing:/)
@@ -320,12 +333,13 @@ describe("the current round's pool total in Ask Zulo (AGENTS.md: numbers yes, ad
   it("outside that one line the facts still have no money wording at all (the old ban, kept for everything else)", async () => {
     const facts = askArenaLines(read(7141, await withPool()), ORIGIN)
     const rest = facts.split("\n").filter((l) => !l.includes("Current round pool:")).join("\n")
-    assert.doesNotMatch(rest, MONEY)
+    assert.doesNotMatch(besidesPrizes(rest), MONEY)
   })
   it("item 4: no projection, share, returns math, fee-versus-pool comparison, conversion or nudge anywhere in the facts", async () => {
     const facts = askArenaLines(read(7141, await withPool()), ORIGIN)
-    assert.doesNotMatch(facts, NEVER_WITH_MONEY)
-    assert.doesNotMatch(facts, /prize|payout|winnings|refund/i, "the pool is never called a prize, and no prize figure is given")
+    assert.doesNotMatch(besidesPrizes(facts), NEVER_WITH_MONEY)
+    assert.doesNotMatch(besidesPrizes(facts), /prize|payout|winnings|refund/i, "the pool is never called a prize")
+    assert.doesNotMatch(facts.split("\n").find((l) => l.includes("Current round pool:")) ?? "", /prize|won\b|payout/i)
   })
   it("synthetic: amounts on every other official field still never reach the facts", async () => {
     const status = JSON.parse(JSON.stringify(STATUS_FULL)) as { round: Record<string, unknown>; totals: Record<string, unknown> }
@@ -354,7 +368,7 @@ describe("the current round's pool total in Ask Zulo (AGENTS.md: numbers yes, ad
   it("no pool, no pool rule: the trimmed status fixture gives the old block with no money wording", async () => {
     const block = askArenaBlock([read(7141, await zuloSector())], [7141], ORIGIN)
     assert.doesNotMatch(block, /Pool:|Current round pool/)
-    assert.doesNotMatch(block, MONEY)
+    assert.doesNotMatch(besidesPrizes(block), MONEY)
   })
   it("the doctrine in the system prompt carries the new money rule and no longer says 'never mention a prize pool'", async () => {
     const { system } = composeZuloMessages(context([7141], [read(7141, await withPool())]), "is Arena live and how big is the pool?")
@@ -362,5 +376,55 @@ describe("the current round's pool total in Ask Zulo (AGENTS.md: numbers yes, ad
     assert.match(system, /Never predict an outcome, never give or estimate what any one Normie might get or its part of a pool, never do returns math or set a fee against a pool/)
     assert.match(system, /never suggest that anyone pay, enter or add funds/)
     assert.doesNotMatch(system, /Never mention prizes, a prize pool, payouts/)
+  })
+})
+
+describe("settled prizes in Ask Zulo (real responses read 2026-12-13, three ended rounds)", () => {
+  const STATUS_ENDED = fixture("arena-status-2026-12-13-round3-ended")
+  const winner = () =>
+    sectorFrom(1, { "/arena/normie/1": ok(fixture("arena-normie-1-2026-12-13")), "/arena/status": ok(STATUS_ENDED), "/arena/normie/1/rounds": ok(fixture("arena-normie-1-rounds-3-ended")) })
+  const zuloNow = () =>
+    sectorFrom(7141, { "/arena/normie/7141": ok(fixture("arena-normie-7141-2026-12-13")), "/arena/status": ok(STATUS_ENDED), "/arena/normie/7141/rounds": ok(fixture("arena-normie-7141-rounds-3-ended")) })
+
+  it("a winner: each ended round's prize as officially reported, and the total with source, time and link", async () => {
+    const facts = askArenaLines(read(1, await winner()), ORIGIN)
+    assert.match(facts, /Round 3 · 2026-12-07 · Won 8 #PIXEL\n\s+Round 2 · 2026-11-23 · Won 3 #PIXEL\n\s+Round 1 · 2026-11-16 · Won 3 #PIXEL/)
+    assert.ok(facts.includes(`  prize won: 14 #PIXEL in ended rounds, as officially reported (GET /arena/normie/1/rounds, as of ${NOW}). Official link: https://api.normies.art/arena/normie/1/rounds`))
+    assert.match(facts, /rounds played: 3 · wins: 3/)
+  })
+  it("Zulo: three rounds played, no prize; the total is 0, never blank or guessed", async () => {
+    const facts = askArenaLines(read(7141, await zuloNow()), ORIGIN)
+    assert.equal((facts.match(/ · Played$/gm) ?? []).length, 3)
+    assert.doesNotMatch(facts, /Won \d/)
+    assert.match(facts, /prize won: 0 #PIXEL in ended rounds, as officially reported/)
+  })
+  it("never beside a prize: a fee, a net, a return, a payout order or place, a share, a conversion or a nudge", async () => {
+    const all = askArenaLines(read(1, await winner()), ORIGIN)
+    // Only the prize lines themselves: each "Won N #PIXEL" round line and the "prize won" total.
+    const facts = all.split("\n").filter((l) => /Won \d+ #PIXEL$|^\s+prize won: /.test(l)).join("\n")
+    assert.equal(facts.split("\n").length, 4)
+    assert.doesNotMatch(facts, /charged|fee|paid|cost|\bnet\b|profit|return|\bROI\b|per round|average|payout|order|\bplace\b|1st|6th|#6\b|share|pool|projected|estimated|\bETH\b|\bUSD\b|\$|enter|top up|worth/i)
+    assert.doesNotMatch(all, /\b201\b|\b67\b|\b932\b|charged|payout|\bnet\b/, "the round's pool, winner and player counts, the fee charged and the payout order are not in the facts")
+  })
+  it("the block's rule for prizes", async () => {
+    const block = askArenaBlock([read(1, await winner())], [1], ORIGIN)
+    assert.match(block, /- Prizes: "Won N #PIXEL" on an ended round and the "prize won" total are what the official data says this Normie was credited/)
+    assert.match(block, /Never set a prize beside a fee, never work out a net, a return or an average, never give a payout order or a place, and never say what a round in progress might pay/)
+  })
+  it("the shared money rule allows settled prizes and keeps its bans, in the doctrine and both knowledge copies", async () => {
+    const { ARENA_MONEY_RULE } = await import("@/lib/arena-canon")
+    assert.match(ARENA_MONEY_RULE, /a named Normie's settled prizes: "Won N #PIXEL" for a round that has ended, and its "Prize won" total/)
+    assert.match(ARENA_MONEY_RULE, /never set it beside a fee, never work out a net or a return from it, and never state its payout order/)
+    assert.match(ARENA_MONEY_RULE, /Never predict an outcome.*never suggest that anyone pay, enter or add funds/)
+    for (const file of ["lib/agent-recommendations/loadKnowledge.ts", "lib/agent-recommendations/knowledge/dual-evaluation-and-pixel-market.md"]) {
+      assert.ok(readFileSync(file, "utf8").includes(ARENA_MONEY_RULE), file)
+    }
+  })
+  it("between games Zulo says no game is running and gives no live standing", async () => {
+    const live = buildArenaLive(7141, { standing: fixture("../../arena-live/fixtures/standing-7141-break"), normie: fixture("../../arena-live/fixtures/normie-7141"), week: fixture("../../arena-live/fixtures/arena-week-break") }, NOW)
+    assert.equal(live.status, "between_games")
+    const facts = askArenaLines(read(7141, { ...(await zuloNow()), live }), ORIGIN)
+    assert.match(facts, /no game is running right now, so there is no live standing\. Game 4 is due to start 2026-12-21T19:00:00\.000Z \(UTC\), as the Arena site reports it; it may change/)
+    assert.doesNotMatch(facts, /COULD NOT READ|currently reports|Arena PX/)
   })
 })

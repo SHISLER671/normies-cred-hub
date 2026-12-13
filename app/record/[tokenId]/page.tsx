@@ -204,9 +204,15 @@ export default async function RecordCardPage({ params }: Params) {
             <Stat label="Rounds played" value={show(arena.record.matches)} note={note(arena.record.matches)} />
             <Stat label="Wins" value={show(arena.record.wins)} note={note(arena.record.wins)} />
             <Stat label="Losses" value={show(arena.record.losses)} note={note(arena.record.losses)} />
-            {arena.record.prize_won && <Stat label="Prize won" value={show(arena.record.prize_won)} note={note(arena.record.prize_won)} />}
+            {arena.record.prize_won && (
+              <Stat
+                label="Prize won"
+                value={show(arena.record.prize_won, (n) => `${n} #PIXEL`)}
+                note={note(arena.record.prize_won) ?? "Prizes credited in ended rounds, as officially reported"}
+              />
+            )}
           </StatGrid>
-          {arena.round_history && <ArenaRoundHistoryList history={arena.round_history} />}
+          {arena.round_history && <ArenaRoundHistoryList history={arena.round_history} tokenId={card.token_id} />}
           {arena.round_pool && (
             <p className="caption" style={{ marginTop: 20 }}>
               {arena.round_pool.text}. {arena.round_pool.note} Don&apos;t take our word for it:{" "}
@@ -218,6 +224,11 @@ export default async function RecordCardPage({ params }: Params) {
               <p className="rc-lead" style={{ marginBottom: 8 }}>
                 <strong>Live in the Arena.</strong>{" "}
                 {arena.live.status === "ok" ? `${arena.live.status_text}. It can change until the round ends.` : `${arena.live.status_text}.`}
+                {arena.live.status === "between_games" && (
+                  <>
+                    {" "}Game {arena.live.next_game.game} is due to start <LocalTime iso={arena.live.next_game.starts_at} /> (your local time), as the Arena site reports it.
+                  </>
+                )}
               </p>
               {arena.live.status === "ok" && (
                 <StatGrid>

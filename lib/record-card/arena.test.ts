@@ -104,7 +104,7 @@ describe("live data: Zulo after the migration", () => {
     assert.deepEqual({ v: sector.record.wins.value, l: sector.record.wins.label }, { v: 0, l: "verified" })
     assert.deepEqual({ v: sector.record.losses.value, r: sector.record.losses.pending_reason }, { v: null, r: "the official data doesn't publish losses" })
     assert.deepEqual({ v: sector.record.pixels_net.value, r: sector.record.pixels_net.pending_reason }, { v: null, r: "Replaced by prize_won. NCH does not show net figures." })
-    assert.deepEqual({ v: sector.record.prize_won?.value, l: sector.record.prize_won?.label, r: sector.record.prize_won?.pending_reason }, { v: null, l: "pending", r: "shown once a round has ended and its results are official" })
+    assert.deepEqual({ v: sector.record.prize_won?.value, l: sector.record.prize_won?.label, r: sector.record.prize_won?.pending_reason }, { v: null, l: "pending", r: "the round list couldn't be read in full, so the total isn't shown" })
     assert.equal(sector.record.last_match_at.value, null)
     assert.deepEqual(sector.rank, { ranked: false, score: null, reason: ARENA_RANK_OFF_REASON })
   })
@@ -300,8 +300,8 @@ describe("fetch failure", () => {
 
 describe("parsers", () => {
   it("parseArenaNormie reads the live response; line, position and needs-funds are null, never inferred", () => {
-    assert.deepEqual(parseArenaNormie(ZULO, 7141), { entered: true, registered: true, in_line: null, position: null, needs_funds: null, rounds_played: 1, wins: 0, last_round: 1, block: 26421529, state: "active", registered_round: 0, agent_id: 32626, skins: 1 })
-    assert.deepEqual(parseArenaNormie(NOT_ENTERED, 4242), { entered: false, registered: false, in_line: null, position: null, needs_funds: null, rounds_played: 0, wins: 0, last_round: null, block: 26421529, state: "unregistered", registered_round: 0, agent_id: null, skins: 0 })
+    assert.deepEqual(parseArenaNormie(ZULO, 7141), { entered: true, registered: true, in_line: null, position: null, needs_funds: null, rounds_played: 1, wins: 0, last_round: 1, block: 26421529, state: "active", registered_round: 0, agent_id: 32626, skins: 1, pixels_won: 0 })
+    assert.deepEqual(parseArenaNormie(NOT_ENTERED, 4242), { entered: false, registered: false, in_line: null, position: null, needs_funds: null, rounds_played: 0, wins: 0, last_round: null, block: 26421529, state: "unregistered", registered_round: 0, agent_id: null, skins: 0, pixels_won: 0 })
     assert.equal(parseArenaNormie(REGISTERED_WAITING, 7141)?.entered, true)
   })
   it("whole numbers may be strings or numbers", () => {
@@ -469,12 +469,12 @@ describe("no net figure: pixels_net is retired and prize_won replaces it (Ryan, 
     const notLive = await loadArenaSector(7141, NOW, { status: "COMING_SOON" })
     assert.deepEqual([notLive.record.pixels_net.value, notLive.record.pixels_net.pending_reason], [null, RETIRED], "Arena not LIVE")
   })
-  it("no net is worked out anywhere: the amounts never reach the sector, and prize_won is pending with no value", async () => {
+  it("no net is worked out anywhere: the amounts never reach the sector, and prize_won has no value when the round list wasn't read", async () => {
     const rich = { ...ZULO, pixelsWon: "987654", pixelsCharged: "123456", pixelsRefunded: "55555" }
     const { sector } = await live(7141, { "/arena/normie/7141": ok(rich), "/arena/status": ok(STATUS_FULL) })
     const text = JSON.stringify(sector)
     for (const n of ["987654", "123456", "55555", "864198", "919753"]) assert.equal(text.includes(n), false, n) // incl. won − charged, and with refunds
-    assert.deepEqual([sector.record.prize_won?.value, sector.record.prize_won?.label, sector.record.prize_won?.pending_reason], [null, "pending", "shown once a round has ended and its results are official"])
+    assert.deepEqual([sector.record.prize_won?.value, sector.record.prize_won?.label, sector.record.prize_won?.pending_reason], [null, "pending", "the round list couldn't be read in full, so the total isn't shown"])
   })
   it("every sector state carries prize_won, pending with that state's reason", async () => {
     const notEntered = (await live(4242, { "/arena/normie/4242": ok(NOT_ENTERED), "/arena/status": ok(STATUS_OPEN) })).sector
@@ -484,10 +484,87 @@ describe("no net figure: pixels_net is retired and prize_won replaces it (Ryan, 
   })
   it("the page shows 'Prize won' and never 'Net pixels', a net, or a fee beside it", () => {
     const page = readFileSync("app/record/[tokenId]/page.tsx", "utf8")
-    assert.ok(page.includes('{arena.record.prize_won && <Stat label="Prize won" value={show(arena.record.prize_won)} note={note(arena.record.prize_won)} />}'))
+    assert.ok(page.includes('label="Prize won"'))
+    assert.ok(page.includes("value={show(arena.record.prize_won, (n) => `${n} #PIXEL`)}"))
+    assert.ok(page.includes('note={note(arena.record.prize_won) ?? "Prizes credited in ended rounds, as officially reported"}'))
     assert.doesNotMatch(page, /Net pixels|pixels_net|\bnet\b/i)
     const start = page.indexOf('aria-labelledby="rc-arena"')
     const grid = page.slice(start, page.indexOf("</StatGrid>", start))
     assert.doesNotMatch(grid, /\bfee|charged|paid in|cost|profit|return/i, "no fee or returns wording in the Arena record stats")
+  })
+})
+
+describe("Prize won: the sum of settled prizes, cross-checked (real responses read 2026-12-13)", () => {
+  const STATUS_ENDED = fixture("arena-status-2026-12-13-round3-ended")
+  const ONE = fixture("arena-normie-1-2026-12-13") as Record<string, unknown>
+  const ONE_ROUNDS = fixture("arena-normie-1-rounds-3-ended") as { rounds: Record<string, unknown>[] }
+  const ZULO_NOW = fixture("arena-normie-7141-2026-12-13") as Record<string, unknown>
+  const ZULO_ROUNDS = fixture("arena-normie-7141-rounds-3-ended")
+  const winner = (over: Record<string, Reply> = {}) => live(1, { "/arena/normie/1": ok(ONE), "/arena/status": ok(STATUS_ENDED), "/arena/normie/1/rounds": ok(ONE_ROUNDS), ...over })
+
+  it("#1: 14 #PIXEL, verified, with its source, the official link and the read time", async () => {
+    const { sector } = await winner()
+    assert.deepEqual(sector.record.prize_won, {
+      value: 14,
+      label: "verified",
+      unit: "#PIXEL",
+      source: { kind: "official_api", ref: "GET /arena/normie/1/rounds → prize, summed over ended rounds (equals GET /arena/normie/1 → pixelsWon)" },
+      source_url: "https://api.normies.art/arena/normie/1/rounds",
+      as_of: NOW,
+      source_block: sector.record.matches.source_block,
+    })
+    assert.deepEqual(sector.round_history?.rounds.map((r) => r.text), ["Won 8 #PIXEL", "Won 3 #PIXEL", "Won 3 #PIXEL"])
+    assert.equal(sector.status_text, "Building a record: 3 rounds played")
+  })
+  it("#7141: played three rounds, won no prize: 0, verified, not blank", async () => {
+    const { sector } = await live(7141, { "/arena/normie/7141": ok(ZULO_NOW), "/arena/status": ok(STATUS_ENDED), "/arena/normie/7141/rounds": ok(ZULO_ROUNDS) })
+    assert.deepEqual([sector.record.prize_won?.value, sector.record.prize_won?.label], [0, "verified"])
+    assert.deepEqual(sector.round_history?.rounds.map((r) => r.text), ["Played", "Played", "Played"])
+    assert.equal(sector.round_pool, undefined, "no round is open, so there is no pool line")
+  })
+  it("no net, ever: pixels_net stays null and nothing is subtracted, though #1 was charged a fee in Round 3", async () => {
+    assert.deepEqual([ONE.pixelsWon, ONE.pixelsCharged], ["14", "1"])
+    const { sector } = await winner()
+    assert.deepEqual([sector.record.pixels_net.value, sector.record.pixels_net.pending_reason], [null, "Replaced by prize_won. NCH does not show net figures."])
+    assert.equal(sector.record.prize_won?.value, 14, "the prize total, not 13")
+    assert.doesNotMatch(JSON.stringify(sector).replace(/pixels_net|net figures/g, ""), /charged|\bfee|\bnet\b|profit|payout|order/i)
+  })
+  it("the total is shown only when the per-round prizes add up to the official pixelsWon", async () => {
+    const { sector } = await winner({ "/arena/normie/1": ok({ ...ONE, pixelsWon: "15" }) })
+    assert.deepEqual([sector.record.prize_won?.value, sector.record.prize_won?.label, sector.record.prize_won?.pending_reason], [null, "pending", "the official per-round prizes and the official total don't agree right now, so no total is shown"])
+    assert.deepEqual(sector.round_history?.rounds.map((r) => r.prize), [8, 3, 3], "the per-round prizes are still shown")
+    for (const pixelsWon of ["14.0", null, undefined, -14, "lots"]) {
+      const bad = await winner({ "/arena/normie/1": ok({ ...ONE, pixelsWon }) })
+      assert.equal(bad.sector.record.prize_won?.value, null, String(pixelsWon))
+    }
+  })
+  it("no total when the round list couldn't be read, is incomplete, or has an unreadable round", async () => {
+    const reason = "the round list couldn't be read in full, so the total isn't shown"
+    const cases: Array<Record<string, Reply>> = [
+      { "/arena/normie/1/rounds": "throws" },
+      { "/arena/normie/1/rounds": { status: 500, body: null } },
+      { "/arena/normie/1/rounds": ok({ ...ONE_ROUNDS, rounds: [{ ...ONE_ROUNDS.rounds[0], status: "settling" }, ...ONE_ROUNDS.rounds.slice(1)] }) },
+    ]
+    for (const over of cases) {
+      const { sector } = await winner(over)
+      assert.deepEqual([sector.record.prize_won?.value, sector.record.prize_won?.pending_reason], [null, reason])
+    }
+  })
+  it("synthetic: while a round is open the total counts ended rounds only", async () => {
+    const open = { ...ONE_ROUNDS.rounds[0], round: 4, status: "open", prize: "99", payoutOrder: 1 }
+    const { sector } = await winner({ "/arena/normie/1/rounds": ok({ ...ONE_ROUNDS, rounds: [open, ...ONE_ROUNDS.rounds] }) })
+    assert.equal(sector.record.prize_won?.value, 14)
+    assert.equal(sector.round_history?.rounds[0].text, "Round in progress")
+    assert.doesNotMatch(JSON.stringify(sector), /99/)
+  })
+  it("the page shows the total in #PIXEL and each round's prize, with the official link, and no payout order or fee", () => {
+    const source = readFileSync("components/arena-round-history.tsx", "utf8")
+    // Without its doc comment, which names the things that are never shown.
+    const list = source.split("\n").filter((l) => !/^\s*(\/\*\*|\*)/.test(l)).join("\n")
+    assert.ok(list.includes("check the official round list"))
+    assert.ok(list.includes("https://api.normies.art/arena/normie/${tokenId}/rounds"))
+    assert.doesNotMatch(list, /payoutOrder|payout order|charged|\bfee|\bnet\b/i)
+    const page = readFileSync("app/record/[tokenId]/page.tsx", "utf8")
+    assert.doesNotMatch(page, /payoutOrder|payout order|pixelsCharged|\bnet\b/i)
   })
 })

@@ -9,7 +9,7 @@ import { ARENA_API_DEFAULT_PAUSE_MS, ARENA_API_MAX_BYTES, ARENA_API_REVALIDATE_S
 import { loadArenaSector, officialArenaSource } from "@/lib/record-card/arena"
 
 import { ARENA_LIVE_BASE, ARENA_LIVE_ROUTES, ARENA_LIVE_TIMEOUT_MS, createArenaLiveApi, resolveArenaLivePath, type ArenaLiveResult } from "./api"
-import { ARENA_LIVE_UNAVAILABLE_TEXT, buildArenaLive, parseLiveCounts, parseLiveRound, parseLiveStanding } from "./core"
+import { ARENA_LIVE_UNAVAILABLE_TEXT, buildArenaLive, parseLiveBreak, parseLiveCounts, parseLiveRound, parseLiveStanding } from "./core"
 import { loadArenaLive } from "./load"
 
 const NOW = "2026-11-18T01:00:00.000Z"
@@ -380,5 +380,52 @@ describe("the record page", () => {
     const block = page.slice(page.indexOf("{arena.live && ("), page.indexOf("{arena.skin_image_url && <ArenaSkin"))
     assert.ok(block.length > 500)
     assert.doesNotMatch(block, /pool|prize|payout|winnings|\bETH\b|\bUSD\b|\$\d|if it ended|projected|estimated|share|worth|will finish|on track/i)
+  })
+})
+
+describe("between games (real responses read 2026-12-13, during the break before Game 4)", () => {
+  const BREAK_STANDING = json("lib/arena-live/fixtures/standing-7141-break.json") as Record<string, unknown> & { normies: Record<string, Record<string, unknown>> }
+  const BREAK_WEEK = json("lib/arena-live/fixtures/arena-week-break.json") as Record<string, unknown>
+  const BREAK = { standing: BREAK_STANDING, normie: NORMIE, week: BREAK_WEEK }
+  it("the real shapes: phase 'break' with the next game and its start; standing has game null and where 'out', no rank", () => {
+    assert.deepEqual([BREAK_WEEK.phase, BREAK_WEEK.game, typeof BREAK_WEEK.start], ["break", 4, "number"])
+    assert.deepEqual(BREAK_STANDING, { ok: true, game: null, of: 0, winners: 0, normies: { "7141": { where: "out" } } })
+  })
+  it("reads as 'No game is running right now' with the next game's start, not as 'unavailable'", () => {
+    const live = buildArenaLive(7141, BREAK, NOW)
+    assert.deepEqual(live, {
+      status: "between_games",
+      status_text: "No game is running right now",
+      next_game: { game: 4, starts_at: "2026-12-21T19:00:00.000Z" },
+      source: { label: "Arena site live data (arena.normies.art)", refs: ["GET /api/world/standing?ids=7141", "GET /api/world/normie/7141", "GET /api/world/arena-week"] },
+      as_of: NOW,
+    })
+  })
+  it("carries no rank, score, count or amount", () => {
+    const text = JSON.stringify(buildArenaLive(7141, BREAK, NOW))
+    assert.doesNotMatch(text, /rank|px|kills|deaths|pool|prize|entryPrice|passPrice|worth|sponsor/i)
+  })
+  it("strict: it is a break only when both routes say so; anything else is still unavailable", () => {
+    assert.ok(parseLiveBreak(BREAK, 7141))
+    const not: Array<{ standing: unknown; week: unknown }> = [
+      { standing: BREAK_STANDING, week: { ...BREAK_WEEK, phase: "live" } },
+      { standing: BREAK_STANDING, week: { ...BREAK_WEEK, phase: "Break" } },
+      { standing: BREAK_STANDING, week: { ...BREAK_WEEK, start: "1797879600000" } },
+      { standing: BREAK_STANDING, week: { ...BREAK_WEEK, start: 1797879600 } },
+      { standing: BREAK_STANDING, week: { ...BREAK_WEEK, game: "4" } },
+      { standing: { ...BREAK_STANDING, game: 3 }, week: BREAK_WEEK },
+      { standing: { ...BREAK_STANDING, normies: { "7141": { where: "resting" } } }, week: BREAK_WEEK },
+      { standing: { ...BREAK_STANDING, normies: { "7141": { where: "out", rank: 5 } } }, week: BREAK_WEEK },
+      { standing: { ...BREAK_STANDING, normies: {} }, week: BREAK_WEEK },
+      { standing: STANDING, week: BREAK_WEEK },
+    ]
+    for (const raw of not) {
+      assert.equal(parseLiveBreak(raw, 7141), null)
+      assert.equal(buildArenaLive(7141, { ...raw, normie: NORMIE }, NOW).status, "unavailable")
+    }
+    assert.equal(parseLiveBreak(BREAK, 7142), null, "the answer must be for the Normie asked for")
+  })
+  it("a live game is unaffected", () => {
+    assert.equal(buildArenaLive(7141, RAW, NOW).status, "ok")
   })
 })

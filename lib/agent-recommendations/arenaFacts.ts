@@ -83,6 +83,9 @@ export const ASK_ARENA_LIVE_COULD_NOT_READ = "I couldn't read the live Arena dat
 export function askArenaLiveLines(sector: ArenaSector): string {
   const live = sector.live
   if (!live) return ""
+  if (live.status === "between_games") {
+    return `  live standing (source: ${live.source.label}, as of ${live.as_of}): no game is running right now, so there is no live standing. Game ${live.next_game.game} is due to start ${live.next_game.starts_at} (UTC), as the Arena site reports it; it may change.`
+  }
   if (live.status !== "ok") {
     return `  live standing: COULD NOT READ right now (${live.source.label}). Say "${ASK_ARENA_LIVE_COULD_NOT_READ}"; state no live rank, score or count.`
   }
@@ -114,6 +117,12 @@ export function askArenaLines(read: AskArenaRead, origin: string): string {
     const winsText =
       wins.value === null ? "wins: not given" : `wins: ${wins.value}${wins.label === "round in progress" ? " (round in progress: this count can still change)" : ""}`
     lines.push(`  rounds played: ${matches.value} · ${winsText} (${matches.source.ref.split(" → ")[0]})`)
+    const won = sector.record.prize_won
+    if (won && won.value !== null) {
+      lines.push(`  prize won: ${won.value} #PIXEL in ended rounds, as officially reported (GET /arena/normie/${tokenId}/rounds, as of ${won.as_of}). Official link: ${(won as { source_url?: string }).source_url ?? ""}`)
+    } else if (won) {
+      lines.push(`  prize won: no total shown (${won.pending_reason ?? "pending"})`)
+    }
   } else {
     lines.push("  rounds played: none yet, so there is no record")
   }
@@ -158,7 +167,7 @@ export function askArenaBlock(reads: readonly AskArenaRead[], mentioned: readonl
     "Rules for this block:",
     "- State these facts as given, each with its source (Official Arena data, api.normies.art) and the as-of time. Copy the status line; do not reword it.",
     "- A round in progress has no result yet. Never call it a win or a loss, and never say how a round will end.",
-    "- There is no per-round result here. Total wins is the only win figure; never work out which round was won.",
+    '- Prizes: "Won N #PIXEL" on an ended round and the "prize won" total are what the official data says this Normie was credited. State them as written, with the source and as-of time. Never set a prize beside a fee, never work out a net, a return or an average, never give a payout order or a place, and never say what a round in progress might pay.',
     "- Facts only: no forecast, no advice on how a Normie should play, no burn, keep or buy call, no ranking of one Normie over another, and no amounts of any kind beyond the ones written in this block.",
     `- Where a line says COULD NOT READ, say "${ASK_ARENA_COULD_NOT_READ}" and nothing else about that Normie's Arena.`,
     "- Never describe Arena results, wins or rankings that are not in this block or on the record card.",
