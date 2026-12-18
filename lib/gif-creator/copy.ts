@@ -4,7 +4,7 @@
  */
 export const COPY = {
   fan: "Fan tool. Not official Normies content. The 40x40 face is on-chain; the full-body sprite is the Arena skin.",
-  lede: "Load any Normie by token ID (0 to 9999) or registered agent name, pick a move, then share or save a crisp pixel GIF. Nothing is uploaded.",
+  lede: "Load any Normie by token ID (0 to 9999) or registered agent name, pick a move and effects, or describe the GIF you want, then share or save a crisp pixel GIF. The art is built in your browser.",
   noSkin: "This Normie has no Arena skin yet. Showing the original face.",
   skinUnread: "Could not read the Arena skin. Showing the original face.",
   faceUnread: "Could not read that Normie. Check the token ID and try again.",
@@ -14,7 +14,7 @@ export const COPY = {
   truncated: "Showing the first 20 matches. Narrow the name, or enter a token ID.",
   rate: "Too many lookups. Wait a moment and try again.",
   lookupUnread: "Could not look up that name. You can still enter a token ID from 0 to 9999.",
-  builtHere: "Built in your browser. Nothing is uploaded.",
+  builtHere: "Built in your browser. No art is uploaded.",
   queryHint: "Registered names search the public agent list. Any token ID from 0 to 9999 loads, registered or not.",
   swap: "One after the other plays a full loop of the original face, then a full loop of the Arena skin.",
   flip: "Face-to-Skin Flip turns the original face around to show the Arena skin, then turns it back.",
@@ -31,6 +31,15 @@ export const COPY = {
   buildFailed: "Could not build the GIF. Try a smaller size.",
   faceLabel: "Original face",
   skinLabel: "Arena skin",
+  promptPlaceholder: "Snowy synthwave night, \"GM GUAM\"",
+  promptHint: "Words only plan the look: moves, effects and colors. Put caption words in quotes. Your words go to NCH, and to an AI model when the site has one on, so keep them public.",
+  promptEmpty: "Type a few words first, like hearts and gold, or tap Surprise me.",
+  fromAi: "AI picked:",
+  fromWords: "Picked from your words:",
+  fromWordsRested: "The AI is resting, so this was picked from your words:",
+  surprise: "Surprise:",
+  flashHint: "Flash blinks the colors. Skip it for anyone sensitive to flashing.",
+  paletteHint: "Optional. Your colors replace the effect colors for scenes, particles, Glow and Two-tone.",
   faceDetail: "On-chain 40x40",
   skinDetail: "Full-body sprite",
 } as const

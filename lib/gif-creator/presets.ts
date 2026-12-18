@@ -1,3 +1,14 @@
+import {
+  cleanExtras,
+  cleanPalette,
+  COLORS,
+  type FxSettings,
+  NO_FX,
+  PARTICLES,
+  SCENES,
+  toHex,
+} from "@/lib/gif-creator/effects"
+
 /**
  * GIF Creator options. Every preset has its own frame count so motion is smooth,
  * and the encoder merges repeated frames, so a hold costs almost nothing in the file.
@@ -95,6 +106,7 @@ export interface GifSettings {
   size: SizeId
   shape: FrameShapeId
   background: BackgroundId
+  fx: FxSettings
 }
 
 export const DEFAULT_SETTINGS: GifSettings = {
@@ -105,6 +117,7 @@ export const DEFAULT_SETTINGS: GifSettings = {
   size: "m",
   shape: "fit",
   background: "ink",
+  fx: NO_FX,
 }
 
 function pick<T extends { id: string }>(rows: readonly T[], raw: string | null | undefined, fallback: T["id"]): T["id"] {
@@ -122,6 +135,13 @@ export function settingsFromParams(get: (key: string) => string | null | undefin
     size: pick(SIZES, get("size"), d.size) as SizeId,
     shape: pick(FRAMES, get("shape"), d.shape) as FrameShapeId,
     background: pick(BACKGROUNDS, get("bg"), d.background) as BackgroundId,
+    fx: {
+      scene: pick(SCENES, get("scene"), "none") as FxSettings["scene"],
+      particles: pick(PARTICLES, get("fx"), "none") as FxSettings["particles"],
+      color: pick(COLORS, get("color"), "none") as FxSettings["color"],
+      extras: cleanExtras((get("x") ?? "").split(".")),
+      palette: cleanPalette((get("pal") ?? "").split("-").filter(Boolean)),
+    },
   }
 }
 
@@ -137,6 +157,11 @@ export function settingsToQuery(id: number, s: GifSettings, caption: string): st
   if (s.size !== d.size) q.set("size", s.size)
   if (s.shape !== d.shape) q.set("shape", s.shape)
   if (s.background !== d.background) q.set("bg", s.background)
+  if (s.fx.scene !== "none") q.set("scene", s.fx.scene)
+  if (s.fx.particles !== "none") q.set("fx", s.fx.particles)
+  if (s.fx.color !== "none") q.set("color", s.fx.color)
+  if (s.fx.extras.length > 0) q.set("x", s.fx.extras.join("."))
+  if (s.fx.palette.length > 0) q.set("pal", s.fx.palette.map(toHex).join("-"))
   if (caption) q.set("text", caption)
   return q.toString()
 }

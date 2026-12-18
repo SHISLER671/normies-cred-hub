@@ -1,3 +1,20 @@
+import {
+  type ColorMap,
+  colorMap,
+  colorsFor,
+  type FxSettings,
+  fxMoves,
+  hasExtra,
+  mix,
+  NO_FX,
+  noise,
+  paintParticles,
+  paintScanlines,
+  paintScene,
+  revealAt,
+  type Rgb,
+  silhouette,
+} from "@/lib/gif-creator/effects"
 import { captionGlyphs, captionWidth, GLYPH_H, GLYPH_W, glyphRows } from "@/lib/gif-creator/font"
 import { type FrameShapeId, type LayoutId, type ModeId, type PresetId, presetFrames } from "@/lib/gif-creator/presets"
 import type { RgbaSprite } from "@/lib/gif-creator/types"
@@ -25,7 +42,12 @@ export interface ComposeInput {
   background: Rgba
   caption: string
   shape?: FrameShapeId
+  /** Scenes, particles, color moods and extras. Leave out for the plain art. */
+  fx?: FxSettings
 }
+
+/** Frames a loop gets when the art holds still but an effect moves. */
+export const STILL_FX_FRAMES = 24
 
 export interface ComposedFrame {
   w: number
@@ -180,7 +202,26 @@ function fillBlock(dst: Uint8Array, dstW: number, dstH: number, x: number, y: nu
   }
 }
 
-function paintSprite(dst: Uint8Array, dstW: number, dstH: number, sprite: RgbaSprite, pose: Pose, scale: number, ax: number, ay: number) {
+interface PaintStyle {
+  /** Recolors each art pixel (color moods). */
+  map?: ColorMap | null
+  /** Blends every pixel toward a color, for the trail's ghosts. */
+  fade?: { to: Rgb; k: number }
+  /** Teleport: share of pixels shown, and the color of the pixels beaming in or out. */
+  reveal?: { amount: number; beam: Rgb; seed: number }
+}
+
+function paintSprite(
+  dst: Uint8Array,
+  dstW: number,
+  dstH: number,
+  sprite: RgbaSprite,
+  pose: Pose,
+  scale: number,
+  ax: number,
+  ay: number,
+  style: PaintStyle = {},
+) {
   const cols = drawnCols(sprite, pose)
   const r = drawRect(sprite, pose, scale)
   const left = ax + r.x
@@ -214,7 +255,21 @@ function paintSprite(dst: Uint8Array, dstW: number, dstH: number, sprite: RgbaSp
       const si = (sy * sprite.w + sx) * 4
       if (sprite.rgba[si + 3] < 128) continue
       const shift = pose.glitch !== null && pose.rot === 0 ? glitchShift(sy, pose.glitch) * d : 0
-      fillBlock(dst, dstW, dstH, left + ux * d + shift, top + uy * d, d, sprite.rgba[si], sprite.rgba[si + 1], sprite.rgba[si + 2])
+      let lift = 0
+      let c: Rgb = [sprite.rgba[si], sprite.rgba[si + 1], sprite.rgba[si + 2]]
+      if (style.reveal) {
+        const n = noise(sx, sy, style.reveal.seed)
+        const edge = n - style.reveal.amount
+        if (edge >= 0) {
+          // Pixels just past the edge beam upward in a streak; the rest are not there yet.
+          if (edge > 0.2 || style.reveal.amount <= 0) continue
+          lift = Math.round((edge / 0.2) * 10) * d
+          c = style.reveal.beam
+        }
+      }
+      if (lift === 0 && style.map) c = style.map(c[0], c[1], c[2], sy)
+      if (style.fade) c = mix(c, style.fade.to, style.fade.k)
+      fillBlock(dst, dstW, dstH, left + ux * d + shift, top + uy * d - lift, d, c[0], c[1], c[2])
     }
   }
 }
@@ -281,7 +336,7 @@ function plan(input: ComposeInput, scale: number): { slotCount: number; beats: B
 
   // A Flip with one side missing plays as a Turn of the art that is there.
   const preset: PresetId = input.preset === "flip" ? "turn" : input.preset
-  const frames = presetFrames(preset)
+  const frames = preset === "still" && fxMoves(input.fx ?? NO_FX) ? STILL_FX_FRAMES : presetFrames(preset)
   let tracks: Track[]
   if (input.mode === "face") tracks = face ? [face] : skin ? [skin] : []
   else if (input.mode === "skin") tracks = skin ? [skin] : face ? [face] : []
@@ -300,11 +355,28 @@ function plan(input: ComposeInput, scale: number): { slotCount: number; beats: B
   return { slotCount: tracks.length, beats }
 }
 
+/** Shake: a small jolt of the whole camera on some frames. Same jolt every build. */
+function addShake(beats: Beat[], scale: number) {
+  beats.forEach((beat, b) => {
+    if (noise(b, 91) < 0.4) return
+    const dx = Math.round((noise(b, 92) * 2 - 1) * 1.4) * scale
+    const dy = Math.round((noise(b, 93) * 2 - 1) * 1.4) * scale
+    beat.forEach((slot) => {
+      slot.pose = { ...slot.pose, dx: slot.pose.dx + dx, dy: slot.pose.dy + dy }
+    })
+  })
+}
+
 /** Every frame of the GIF, all the same size. Empty when there is no art. */
 export function composeFrames(input: ComposeInput): ComposedFrame[] {
   const scale = Math.max(1, Math.min(16, Math.floor(input.scale)))
+  const fx = input.fx ?? NO_FX
   const { slotCount, beats } = plan(input, scale)
   if (slotCount === 0 || beats.length === 0) return []
+  if (hasExtra(fx, "shake")) addShake(beats, scale)
+  const aura = hasExtra(fx, "aura")
+  // The glow reaches 2 Normie pixels past the art, at the largest size a Pulse draws it.
+  const auraRoom = aura ? 2 * (scale + Math.max(1, Math.round(scale / 4))) : 0
 
   // Reach of each slot over the whole loop, relative to that slot's anchor.
   const reaches: Rect[] = []
@@ -317,8 +389,8 @@ export function composeFrames(input: ComposeInput): ComposedFrame[] {
     reaches.push(box ?? { x: 0, y: 0, w: 0, h: 0 })
   }
 
-  const margin = 2 * scale
-  const gap = 3 * scale
+  const margin = 2 * scale + auraRoom
+  const gap = 3 * scale + 2 * auraRoom
   const above = Math.max(...reaches.map((r) => -r.y))
   const below = Math.max(...reaches.map((r) => r.y + r.h))
   const artH = above + below
@@ -360,17 +432,75 @@ export function composeFrames(input: ComposeInput): ComposedFrame[] {
     }
   }
 
-  return beats.map((beat) => {
+  const base: Rgb = bg[3] === 0 ? [14, 14, 16] : [bg[0], bg[1], bg[2]]
+  const n = beats.length
+  const moving = input.preset !== "still" && n > 1
+  const trail = hasExtra(fx, "trail") && moving
+  const auraColor = colorsFor(fx, "aura")[0]
+  const glows = new Map<RgbaSprite, { inner: RgbaSprite; outer: RgbaSprite }>()
+  const glowFor = (sprite: RgbaSprite) => {
+    let g = glows.get(sprite)
+    if (!g) {
+      g = { inner: silhouette(sprite, 1, auraColor), outer: silhouette(sprite, 2, mix(auraColor, base, 0.5)) }
+      glows.set(sprite, g)
+    }
+    return g
+  }
+  const reveal = hasExtra(fx, "dissolve")
+  const beam = colorsFor(fx, "beam")[0]
+
+  return beats.map((beat, b) => {
+    const t = b / n
     const rgba = new Uint8Array(blank)
+    const cv = { w, h, rgba, cell: scale }
     const roles: Role[] = []
+    const map = colorMap(fx, t)
+    if (fx.scene !== "none") paintScene(cv, fx, t, base)
+
+    if (trail) {
+      // Two fading ghosts of the last two frames, oldest first.
+      for (const [back, k] of [
+        [2, 0.72],
+        [1, 0.5],
+      ] as const) {
+        const g = (b - back + n) % n
+        const amount = reveal ? revealAt(g / n) : 1
+        beats[g].forEach((slot, i) => {
+          if (i >= slotCount || amount <= 0) return
+          paintSprite(rgba, w, h, slot.track.sprite, slot.pose, scale, offX + anchorsX[i], anchorY, {
+            map,
+            fade: { to: base, k },
+            reveal: reveal ? { amount, beam, seed: i * 7 + 3 } : undefined,
+          })
+        })
+      }
+    }
+
     beat.forEach((slot, i) => {
       roles.push(slot.track.role)
-      paintSprite(rgba, w, h, slot.track.sprite, slot.pose, scale, offX + anchorsX[i], anchorY)
+      const ax = offX + anchorsX[i]
+      const amount = reveal ? revealAt(t) : 1
+      if (aura && amount > 0) {
+        const g = glowFor(slot.track.sprite)
+        const pulse = Math.sin(Math.PI * 2 * t) > -0.2
+        for (const [sprite, r] of pulse ? ([[g.outer, 2], [g.inner, 1]] as const) : ([[g.inner, 1]] as const)) {
+          // The padded outline sits r Normie pixels lower, so it lines up with the art.
+          const lower = slot.pose.anchor === "center" ? r * scale : r * slot.pose.drawScale
+          paintSprite(rgba, w, h, sprite, { ...slot.pose, glitch: null, dy: slot.pose.dy + lower }, scale, ax, anchorY)
+        }
+      }
+      paintSprite(rgba, w, h, slot.track.sprite, slot.pose, scale, ax, anchorY, {
+        map,
+        reveal: reveal ? { amount, beam, seed: i * 7 + 3 } : undefined,
+      })
     })
+
+    paintParticles(cv, fx, t, b)
+    if (hasExtra(fx, "crt")) paintScanlines(cv)
     if (capW > 0) {
       const x = Math.floor((w - capW) / 2)
       const y = offY + margin + artH + 2 * capScale
-      paintCaption(rgba, w, h, caption, x, y, capScale, bg)
+      paintCaption(rgba, w, h, caption, x, y, capScale, fx.scene === "none" ? bg : [0, 0, 0, 0])
     }
     return { w, h, rgba, roles }
   })

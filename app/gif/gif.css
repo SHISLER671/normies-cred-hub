@@ -374,6 +374,113 @@
   min-height: 1.4em;
 }
 
+/* Describe your GIF. Words plan the look; the art is still drawn here. */
+.gif-page .gif-prompt {
+  margin: 12px 0 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gif-page .gif-prompt .gif-label {
+  margin: 0;
+}
+
+.gif-page .gif-textarea {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.gif-page .gif-prompt .gif-form-row > * {
+  flex: 1 1 140px;
+}
+
+.gif-page .gif-prompt .gif-make {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border-color: var(--text-primary);
+}
+
+.gif-page .gif-prompt .gif-hint {
+  margin: 0;
+}
+
+/* Effects sit together under one heading, with a quiet way to turn them all off. */
+.gif-page .gif-fx {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.gif-page .gif-fx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gif-page .gif-fx-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gif-page .gif-chip input[type="checkbox"]:checked + span::before {
+  content: "+ ";
+}
+
+.gif-page .gif-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.gif-page .gif-paint {
+  position: relative;
+  display: inline-flex;
+}
+
+.gif-page .gif-paint input[type="color"] {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+
+.gif-page .gif-paint input[type="color"]:focus-visible,
+.gif-page .gif-paint-x:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-paint-x {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
 /* On a phone, keep Share and Download in reach while you change options below the preview. */
 @media (max-width: 899px) {
   .gif-page .gif-actions {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { COPY } from "@/lib/gif-creator/copy"
 import { type ComposedFrame, composeFrames } from "@/lib/gif-creator/compose"
@@ -19,6 +19,28 @@ import {
   SPEEDS,
 } from "@/lib/gif-creator/presets"
 import { cleanCaption, parseAgentQuery, parseTokenId } from "@/lib/gif-creator/token"
+import {
+  COLORS,
+  EXTRAS,
+  type ExtraId,
+  type FxSettings,
+  fxIsOff,
+  MAX_PALETTE,
+  NO_FX,
+  PARTICLES,
+  parseHex,
+  SCENES,
+  toHex,
+} from "@/lib/gif-creator/effects"
+import {
+  applyRecipe,
+  describeRecipe,
+  PROMPT_MAX,
+  type Recipe,
+  sanitizeRecipe,
+  surpriseRecipe,
+  wordsToRecipe,
+} from "@/lib/gif-creator/recipe"
 import type { PublicAgent, RgbaSprite } from "@/lib/gif-creator/types"
 
 import type { EncodeReply } from "@/components/gif-creator/encode.worker"
@@ -96,6 +118,14 @@ function crispWidth(frameW: number, scale: number, room: number, dpr: number): n
   return (perUnit * unitsAcross) / dpr
 }
 
+/** Starting points for "Add color": the brand gold, a violet, a coral and a mint. */
+const NEW_COLORS = [
+  [242, 210, 122],
+  [138, 92, 194],
+  [240, 120, 120],
+  [110, 220, 170],
+] as const
+
 type Choice<T extends string> = { id: T; label: string; disabled?: boolean }
 
 function ChoiceGroup<T extends string>({
@@ -171,6 +201,10 @@ export function GifCreator({
   const gifUrlRef = useRef<string | null>(null)
   const encoderRef = useRef<ReturnType<typeof makeEncoder> | null>(null)
 
+  const [prompt, setPrompt] = useState("")
+  const [planning, setPlanning] = useState(false)
+  const [planNote, setPlanNote] = useState<string | null>(null)
+
   const set = useCallback(<K extends keyof GifSettings>(key: K, value: GifSettings[K]) => {
     setStatus("")
     setSettings((s) => ({ ...s, [key]: value }))
@@ -192,10 +226,63 @@ export function GifCreator({
       background: backgroundRgba(settings.background),
       caption: text,
       shape: settings.shape,
+      fx: settings.fx,
     })
-  }, [face, skin, settings.mode, settings.layout, settings.preset, settings.background, settings.shape, scale, text])
+  }, [face, skin, settings.mode, settings.layout, settings.preset, settings.background, settings.shape, settings.fx, scale, text])
 
-  const buildKey = `${loadedId}|${settings.mode}|${settings.layout}|${settings.preset}|${settings.speed}|${settings.size}|${settings.shape}|${settings.background}|${text}|${skin ? "s" : ""}`
+  const buildKey = `${settingsToQuery(loadedId ?? -1, settings, text)}|${skin ? "s" : ""}`
+
+  const setFx = useCallback((patch: Partial<FxSettings>) => {
+    setStatus("")
+    setPlanNote(null)
+    setSettings((s) => ({ ...s, fx: { ...s.fx, ...patch } }))
+  }, [])
+
+  function toggleExtra(id: ExtraId) {
+    const on = settings.fx.extras.includes(id)
+    setFx({ extras: EXTRAS.map((e) => e.id).filter((e) => (e === id ? !on : settings.fx.extras.includes(e))) })
+  }
+
+  function applyLook(r: Recipe, note: string) {
+    setStatus("")
+    setSettings((s) => applyRecipe(s, r))
+    if (r.caption) setCaption(r.caption)
+    setPlanNote(note)
+  }
+
+  async function onPlan(e?: FormEvent) {
+    e?.preventDefault()
+    const words = prompt.trim()
+    if (!words) {
+      setPlanNote(COPY.promptEmpty)
+      return
+    }
+    setPlanning(true)
+    setPlanNote(null)
+    try {
+      const res = await fetch("/api/gif/recipe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: words.slice(0, PROMPT_MAX) }),
+      })
+      if (!res.ok) throw new Error("plan")
+      const data = (await res.json()) as { recipe?: Recipe; source?: string; reason?: string }
+      // Checked again here, so only values from the creator's own lists can reach the page.
+      const recipe = sanitizeRecipe(data.recipe)
+      const from = data.source === "ai" ? COPY.fromAi : data.reason === "busy" || data.reason === "resting" ? COPY.fromWordsRested : COPY.fromWords
+      applyLook(recipe, `${from} ${describeRecipe(recipe)}.`)
+    } catch {
+      const recipe = wordsToRecipe(words)
+      applyLook(recipe, `${COPY.fromWords} ${describeRecipe(recipe)}.`)
+    } finally {
+      setPlanning(false)
+    }
+  }
+
+  function onSurprise() {
+    const recipe = surpriseRecipe(Math.floor(Math.random() * 2 ** 31))
+    applyLook(recipe, `${COPY.surprise} ${describeRecipe(recipe)}.`)
+  }
 
   async function loadId(id: number) {
     abortRef.current?.abort()
@@ -490,6 +577,40 @@ export function GifCreator({
         </div>
       ) : null}
 
+      <form className="gif-prompt" onSubmit={(e) => void onPlan(e)}>
+        <label className="gif-label" htmlFor="gif-prompt">
+          Describe your GIF
+        </label>
+        <textarea
+          id="gif-prompt"
+          className="gif-input gif-textarea"
+          value={prompt}
+          maxLength={PROMPT_MAX}
+          rows={2}
+          placeholder={COPY.promptPlaceholder}
+          onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault()
+              void onPlan()
+            }
+          }}
+          enterKeyHint="go"
+          aria-describedby="gif-prompt-hint"
+        />
+        <div className="gif-form-row">
+          <button className="button gif-make" type="submit" disabled={planning}>
+            {planning ? "Thinking" : "Make it"}
+          </button>
+          <button className="button" type="button" onClick={onSurprise} disabled={planning}>
+            Surprise me
+          </button>
+        </div>
+        <p id="gif-prompt-hint" className="gif-hint" aria-live="polite">
+          {planNote ?? `${COPY.promptHint} ${prompt.length}/${PROMPT_MAX}`}
+        </p>
+      </form>
+
       <div className="gif-layout">
         <section className="gif-preview" aria-label="Preview">
           <p className="gif-who" aria-live="polite">
@@ -568,6 +689,84 @@ export function GifCreator({
             options={PRESETS.map((p) => ({ id: p.id, label: p.label, disabled: p.id === "flip" && !hasSkin && !loading }))}
             onChange={(v) => set("preset", v)}
           />
+
+          <div className="gif-fx">
+            <div className="gif-fx-head">
+              <h2>Effects</h2>
+              <button
+                className="button button-sm"
+                type="button"
+                onClick={() => setFx(NO_FX)}
+                disabled={fxIsOff(settings.fx)}
+              >
+                Clear effects
+              </button>
+            </div>
+            <ChoiceGroup name="gif-scene" legend="Scene" value={settings.fx.scene} options={SCENES} onChange={(v) => setFx({ scene: v })} />
+            <ChoiceGroup
+              name="gif-particles"
+              legend="Particles"
+              value={settings.fx.particles}
+              options={PARTICLES}
+              onChange={(v) => setFx({ particles: v })}
+            />
+            <ChoiceGroup
+              name="gif-color"
+              legend="Color"
+              value={settings.fx.color}
+              options={COLORS}
+              onChange={(v) => setFx({ color: v })}
+              hint={settings.fx.color === "invert" ? COPY.flashHint : null}
+            />
+            <fieldset className="gif-group">
+              <legend>Extras</legend>
+              <div className="gif-options">
+                {EXTRAS.map((item) => (
+                  <label key={item.id} className="gif-chip">
+                    <input type="checkbox" checked={settings.fx.extras.includes(item.id)} onChange={() => toggleExtra(item.id)} />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="gif-group">
+              <legend>Effect colors</legend>
+              <div className="gif-palette">
+                {settings.fx.palette.map((c, i) => (
+                  <span key={`${i}-${toHex(c)}`} className="gif-paint">
+                    <input
+                      type="color"
+                      value={`#${toHex(c)}`}
+                      aria-label={`Effect color ${i + 1}`}
+                      onChange={(e) => {
+                        const next = parseHex(e.target.value)
+                        if (!next) return
+                        setFx({ palette: settings.fx.palette.map((p, j) => (j === i ? next : p)) })
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="gif-paint-x"
+                      aria-label={`Remove effect color ${i + 1}`}
+                      onClick={() => setFx({ palette: settings.fx.palette.filter((_, j) => j !== i) })}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {settings.fx.palette.length < MAX_PALETTE ? (
+                  <button
+                    className="button button-sm"
+                    type="button"
+                    onClick={() => setFx({ palette: [...settings.fx.palette, NEW_COLORS[settings.fx.palette.length % NEW_COLORS.length]] })}
+                  >
+                    Add color
+                  </button>
+                ) : null}
+              </div>
+              <p className="gif-hint">{COPY.paletteHint}</p>
+            </fieldset>
+          </div>
 
           <ChoiceGroup
             name="gif-art"
