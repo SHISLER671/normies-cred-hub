@@ -39,3 +39,7 @@ yarn.lock
 # indexer error log
 index-errors.json
 !.env.example
+
+# Gemini CLI (gemini-review workflow)
+.gemini/
+gha-creds-*.json
