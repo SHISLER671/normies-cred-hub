@@ -9,7 +9,7 @@ import { ZULO_IDENTITY } from "@/lib/agent-recommendations/constants"
 import { cn } from "@/lib/utils"
 
 type ZuloChromeHeaderProps = {
-  active?: "home" | "ask" | "paths" | "moves" | "dashboard" | "burn" | "pixels" | "symphony"
+  active?: "home" | "ask" | "paths" | "moves" | "dashboard" | "burn" | "pixels" | "symphony" | "gif"
   className?: string
   trailing?: React.ReactNode
   fixed?: boolean
@@ -54,6 +54,9 @@ export function ZuloChromeHeader({
         </Link>
         <Link href="/burn" className={cn(active === "burn" && "is-active")}>
           Burn
+        </Link>
+        <Link href="/gif" className={cn(active === "gif" && "is-active")}>
+          GIF
         </Link>
         <Link href="/paths" className={cn(movesActive && "is-active")}>
           Moves
