@@ -1,0 +1,528 @@
+/* GIF Creator. Same monochrome chrome as the rest of NCH. Cyan is the one call to action. */
+
+.gif-page .gif-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 8px 16px 48px;
+}
+
+.gif-page .gif-intro {
+  margin-bottom: 28px;
+}
+
+.gif-page .gif-title {
+  margin: 8px 0 10px;
+  font-size: clamp(32px, 7vw, 48px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+.gif-page .gif-lede,
+.gif-page .gif-fan {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  max-width: 62ch;
+}
+
+.gif-page .gif-fan {
+  font-size: 14px;
+}
+
+.gif-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gif-page .gif-label,
+.gif-page .gif-group legend {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gif-page .gif-group {
+  border: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.gif-page .gif-form-row,
+.gif-page .gif-options,
+.gif-page .gif-chips,
+.gif-page .gif-swatches,
+.gif-page .gif-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gif-page .gif-form-row .button {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  flex: 0 0 auto;
+}
+
+.gif-page .gif-input {
+  flex: 1 1 180px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 0;
+}
+
+.gif-page .gif-input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-hint,
+.gif-page .gif-note,
+.gif-page .gif-who {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.gif-page .gif-who {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.gif-page .gif-error {
+  margin: 8px 0 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.gif-page .gif-options .button,
+.gif-page .gif-chips .button {
+  min-height: 44px;
+}
+
+/* Choice chips are real radio buttons, so arrow keys and screen readers work as expected. */
+.gif-page .gif-chip {
+  position: relative;
+  display: inline-flex;
+}
+
+.gif-page .gif-chip input,
+.gif-page .gif-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gif-page .gif-chip span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+
+.gif-page .gif-chip:hover input:not(:disabled) + span {
+  background: var(--bg-secondary);
+}
+
+.gif-page .gif-chip input:checked + span {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  border-color: var(--text-primary);
+}
+
+.gif-page .gif-chip input:focus-visible + span {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-chip input:disabled {
+  cursor: not-allowed;
+}
+
+.gif-page .gif-chip input:disabled + span {
+  opacity: 0.4;
+}
+
+.gif-page .gif-picker {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gif-page .gif-choice {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gif-page .gif-choice:hover {
+  background: var(--bg-secondary);
+}
+
+.gif-page .gif-choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 40px;
+  margin-top: 8px;
+}
+
+@media (min-width: 900px) {
+  .gif-page .gif-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .gif-page .gif-preview {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.gif-page .gif-stage {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background-color: #d3d5d4;
+  background-image: repeating-conic-gradient(#c5c7c6 0% 25%, #e3e5e4 0% 50%);
+  background-size: 16px 16px;
+  overflow: hidden;
+}
+
+.dark .gif-page .gif-stage {
+  background-color: #2e2f30;
+  background-image: repeating-conic-gradient(#242526 0% 25%, #2e2f30 0% 50%);
+}
+
+/* Width is set in script to a whole number of screen pixels per Normie pixel. */
+.gif-page .gif-stage canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.gif-page .gif-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.gif-page .gif-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.gif-page .gif-legend span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gif-page .gif-legend b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.gif-page .gif-size {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-height: 1.4em;
+}
+
+.gif-page .gif-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gif-page .gif-swatch {
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.gif-page .gif-swatch span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+}
+
+.gif-page .gif-swatch input:checked + span {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.gif-page .gif-swatch input:focus-visible + span {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-clear {
+  background: repeating-conic-gradient(#c5c7c6 0% 25%, #e3e5e4 0% 50%);
+  background-size: 10px 10px;
+}
+
+.gif-page .gif-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.gif-page .gif-actions .gif-cta {
+  grid-column: 1 / -1;
+}
+
+.gif-page .gif-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid var(--cta-cyan);
+  background: var(--cta-cyan);
+  color: var(--on-cta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gif-page .gif-cta:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(1.08);
+}
+
+.gif-page .gif-cta:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-cta:disabled,
+.gif-page .gif-cta[aria-disabled="true"],
+.gif-page .gif-save[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.gif-page .gif-actions .button {
+  width: 100%;
+}
+
+.gif-page .gif-status {
+  min-height: 1.4em;
+}
+
+/* Describe your GIF. Words plan the look; the art is still drawn here. */
+.gif-page .gif-prompt {
+  margin: 12px 0 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gif-page .gif-prompt .gif-label {
+  margin: 0;
+}
+
+.gif-page .gif-textarea {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.gif-page .gif-prompt .gif-form-row > * {
+  flex: 1 1 140px;
+}
+
+.gif-page .gif-prompt .gif-make {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border-color: var(--text-primary);
+}
+
+.gif-page .gif-prompt .gif-hint {
+  margin: 0;
+}
+
+/* Effects sit together under one heading, with a quiet way to turn them all off. */
+.gif-page .gif-fx {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.gif-page .gif-fx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gif-page .gif-fx-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gif-page .gif-chip input[type="checkbox"]:checked + span::before {
+  content: "+ ";
+}
+
+.gif-page .gif-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.gif-page .gif-paint {
+  position: relative;
+  display: inline-flex;
+}
+
+.gif-page .gif-paint input[type="color"] {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+
+.gif-page .gif-paint input[type="color"]:focus-visible,
+.gif-page .gif-paint-x:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-paint-x {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* On a phone, keep Share and Download in reach while you change options below the preview. */
+@media (max-width: 899px) {
+  .gif-page .gif-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 16px -16px 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-light);
+  }
+
+  .gif-page .gif-preview {
+    display: contents;
+  }
+
+  .gif-page .gif-preview > .gif-actions {
+    order: 10;
+  }
+
+  .gif-page .gif-preview > .gif-status,
+  .gif-page .gif-preview > .gif-error {
+    order: 11;
+  }
+
+  .gif-page .gif-controls {
+    order: 5;
+  }
+}
+
+@media (max-width: 640px) {
+  .gif-page .gif-options .gif-chip {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  .gif-page .gif-options .gif-chip span {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gif-page .gif-chip span {
+    transition: none;
+  }
+}
