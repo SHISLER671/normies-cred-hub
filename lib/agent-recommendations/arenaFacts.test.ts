@@ -267,13 +267,13 @@ describe("the Arena site's live standing (real responses in lib/arena-live/fixtu
   /** Words Zulo must never get next to a live standing. */
   const FORBIDDEN = /prize|pool|payout|refund|winnings|sponsor|\bETH\b|\bUSD\b|\$|worth|if it ended|projected|estimated|on track|will finish|NCH rank:|NCH ranks/i
 
-  it("is stated as 'the Arena currently reports #N of M, as of <time>; it can change until the round ends'", async () => {
+  it("is stated as 'the Arena currently reports #N of M, as of <time>; live, not final: it can change until the round ends'", async () => {
     const text = askArenaLines(read(7141, await withLive()), ORIGIN)
-    assert.ok(text.includes(`the Arena currently reports #280 of 748, as of ${NOW}; it can change until the round ends`))
+    assert.ok(text.includes(`the Arena currently reports #280 of 748, as of ${NOW}; live, not final: it can change until the round ends`))
     assert.ok(text.includes("source: Arena site live data (arena.normies.art)"))
     assert.match(text, /Arena score: 56452 Arena PX \(the game's own score\) · right now: Resting/)
     assert.match(text, /kills: 93 · deaths: 91 · duels won: 73/)
-    assert.match(text, /round: Game 1 · phase as reported: live · ends 2026-11-21T19:00:00\.000Z \(UTC\) · 748 players/)
+    assert.match(text, /round: Game 1 · phase as reported: live · ends 2026-11-21T19:00:00\.000Z \(UTC\), as the Arena site reports it · 748 players/)
   })
   it("the official facts are still there, unchanged, beside it", async () => {
     const text = askArenaLines(read(7141, await withLive()), ORIGIN)
@@ -282,7 +282,8 @@ describe("the Arena site's live standing (real responses in lib/arena-live/fixtu
   })
   it("the block tells Zulo: never predict a finish, never set it beside a prize, never call it an NCH rank", async () => {
     const block = askArenaBlock([read(7141, await withLive())], [7141], ORIGIN)
-    assert.match(block, /say it only as "the Arena currently reports #N of M, as of <time>; it can change until the round ends"/)
+    assert.match(block, /say it only as "the Arena currently reports #N of M, as of <time>; live, not final: it can change until the round ends"/)
+    assert.match(block, /If the round end in this block differs from the usual Saturday 20:00 CET, give the one in this block, with its as-of time/)
     assert.match(block, /It is the Arena's own standing, never an NCH rank/)
     assert.match(block, /Never say where a Normie will finish, never set it beside what a place might bring, and never turn its score into anything else/)
   })

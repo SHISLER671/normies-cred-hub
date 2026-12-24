@@ -193,9 +193,10 @@ describe("Arena facts from normiesART's article (Ryan, 2026-11-11)", () => {
     for (const q of ["What's the Pixel Market fee?", "How do I raise my Level?", "what type is #55?", "how do I enter a blank canvas?", "is a human behind Zulo?"]) {
       assert.equal(queryNeedsArenaFacts(q), false, q)
     }
-    for (const q of ["Is Arena live?", "how do I register my Normie", "how much health does a Cat have", "what's the Masterwork head start", "are zombies strong?"]) {
+    for (const q of ["Is Arena live?", "how do I register my Normie", "how much health does a Cat have", "what's the Masterwork head start", "are zombies strong?", "what is PX?", "what does weeks left mean on my card?", "what is the equal level rule?"]) {
       assert.equal(queryNeedsArenaFacts(q), true, q)
     }
+    assert.equal(queryNeedsArenaFacts("647 px for 0.27 ETH"), false, "a pixel count is not Arena PX")
   })
   it("a named Normie gets its type and head-start line", () => {
     const c = ctx({
@@ -203,6 +204,6 @@ describe("Arena facts from normiesART's article (Ryan, 2026-11-11)", () => {
       subjectScope: { mode: "mentioned", walletConnected: false, activeNormieId: null, mentionedTokenIds: [1234], normieIsSpeakerIdentityOnly: false, userOwnsFocus: false },
     } as never)
     const { user } = composeZuloMessages(c, "How would #1234 do in Arena?", "live")
-    assert.match(user, /- #1234: Cat: 115 health.*Level 12 \(Inked\) head start: \+28% health \(official table at Level 10, 90 #PIXEL attached\)/)
+    assert.match(user, /- #1234: Cat: 115 health.*Level 12 \(Inked\) head start: \+28% health \(official table at Level 10, 90 #PIXEL attached\).*round 4 \(Equal Level week\) gives no Canvas head start/)
   })
 })

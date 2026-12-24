@@ -17,7 +17,16 @@ import { etherscanAddress, shortenAddress } from "@/lib/format"
 import { ARENA_RANK_MINIMUM } from "@/lib/record-card/arena"
 import { loadRecordCard } from "@/lib/record-card/load"
 import { typeDisplay } from "@/lib/record-card/build"
-import { ARENA_ARTICLE, ARENA_ENTER_SOURCE, ARENA_MAY_CHANGE, arenaCardFacts } from "@/lib/arena-canon"
+import {
+  ARENA_ARTICLE,
+  ARENA_BALANCE_LINE,
+  ARENA_ENTER_SOURCE,
+  ARENA_GUIDE_SOURCE,
+  ARENA_HEAD_START_ROUND_NOTE,
+  ARENA_MAY_CHANGE,
+  ARENA_WEEKS_LEFT_LINE,
+  arenaCardFacts,
+} from "@/lib/arena-canon"
 import { ARENA_SITE } from "@/lib/official-status"
 import type { Field } from "@/lib/record-card/types"
 import { recordCardUrl } from "@/lib/record-card/ask-line"
@@ -223,7 +232,7 @@ export default async function RecordCardPage({ params }: Params) {
             <div style={{ marginTop: 20 }}>
               <p className="rc-lead" style={{ marginBottom: 8 }}>
                 <strong>Live in the Arena.</strong>{" "}
-                {arena.live.status === "ok" ? `${arena.live.status_text}. It can change until the round ends.` : `${arena.live.status_text}.`}
+                {arena.live.status === "ok" ? `${arena.live.status_text}. Live, not final: it can change until the round ends.` : `${arena.live.status_text}.`}
                 {arena.live.status === "between_games" && (
                   <>
                     {" "}Game {arena.live.next_game.game} is due to start <LocalTime iso={arena.live.next_game.starts_at} /> (your local time), as the Arena site reports it.
@@ -239,7 +248,7 @@ export default async function RecordCardPage({ params }: Params) {
                   <Stat label="Deaths" value={arena.live.deaths} />
                   <Stat label="Duels won" value={arena.live.duels_won} note="Wins against other agents, as the Arena counts them" />
                   <Stat label="Round" value={`Game ${arena.live.round.game}`} note={`Phase, as reported: ${arena.live.round.phase}. ${arena.live.round.players} players`} />
-                  <Stat label="Round ends" value={<LocalTime iso={arena.live.round.ends_at} />} note="Shown in your local time" />
+                  <Stat label="Round ends" value={<LocalTime iso={arena.live.round.ends_at} />} note="As the Arena site reports it, in your local time" />
                 </StatGrid>
               )}
               <p className="caption">
@@ -247,6 +256,9 @@ export default async function RecordCardPage({ params }: Params) {
                 Source: {arena.live.source.label}, as of {new Date(arena.live.as_of).toUTCString().replace(" GMT", " UTC")}.
               </p>
             </div>
+          )}
+          {arena.entry?.entered.value === true && (
+            <p className="caption">{ARENA_BALANCE_LINE}. {ARENA_WEEKS_LEFT_LINE}.</p>
           )}
           {arena.skin_image_url && <ArenaSkin src={arena.skin_image_url} tokenId={card.token_id} profileUrl={arena.profile_url} />}
           <p className="caption">
@@ -277,16 +289,22 @@ export default async function RecordCardPage({ params }: Params) {
               <StatGrid>
                 {arenaFacts.type && <Stat label="Type in Arena" value={arenaFacts.type.value} note={arenaFacts.type.note} />}
                 {arenaFacts.headStart && (
-                  <Stat label="Head start" value={arenaFacts.headStart.value} note={arenaFacts.headStart.note} />
+                  <Stat label="Head start (normal rounds)" value={arenaFacts.headStart.value} note={arenaFacts.headStart.note} />
                 )}
               </StatGrid>
               <p className="caption">
                 Head start from{" "}
                 <a href={ARENA_ENTER_SOURCE} target="_blank" rel="noopener noreferrer">the official Arena entry page</a>
                 {arenaFacts.type ? (
-                  <>. Type stats from <a href={ARENA_ARTICLE.url} target="_blank" rel="noopener noreferrer">normiesART&apos;s Arena article</a> ({ARENA_ARTICLE.publishedText})</>
+                  <>. Type stats from <a href={ARENA_ARTICLE.url} target="_blank" rel="noopener noreferrer">normiesART&apos;s Arena article</a> ({ARENA_ARTICLE.publishedText}, closed-beta data)</>
                 ) : null}
                 {". Not a record. "}{ARENA_MAY_CHANGE}. A head start, not a guarantee.
+                {arenaFacts.headStart ? (
+                  <>
+                    {" "}{ARENA_HEAD_START_ROUND_NOTE}, per{" "}
+                    <a href={ARENA_GUIDE_SOURCE} target="_blank" rel="noopener noreferrer">the official Arena guide</a>.
+                  </>
+                ) : null}
               </p>
             </>
           )}

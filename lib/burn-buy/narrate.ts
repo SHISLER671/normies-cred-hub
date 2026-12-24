@@ -6,7 +6,7 @@ import type { CliffCost, PixelMarketSnapshot, SellRow } from "./market-math"
 import type { JevVerdict } from "./jev"
 import { BOOSTS, BRACKETS, boostFor, type CliffSide, bracketMultiplier, walletScore, type MarketState, type YieldMode } from "./score"
 import { delegateKinds, idSummary, type BurnBuyResult, type DelegatedToken } from "./service"
-import { ARENA_ENTER_SOURCE, ARENA_ENTRY, ARENA_FEE_LINE, ARENA_GAME_WINDOW_LINE, ARENA_GEAR_LINE, ARENA_TYPES, ARENA_WIN_SHARE_LINE, ARENA_WIN_SHARE_SOURCE } from "../arena-canon"
+import { ARENA_ENTER_SOURCE, ARENA_ENTRY, ARENA_FEE_LINE, ARENA_GAME_WINDOW_LINE, ARENA_GEAR_LINE, ARENA_GUIDE_SOURCE, ARENA_HEAD_START_RULE, ARENA_TYPES, ARENA_WIN_SHARE_LINE, ARENA_WIN_SHARE_SOURCE } from "../arena-canon"
 import { ARENA_REGISTRATION_LINE, ARENA_SITE, SURFACE_TAGS } from "../official-status"
 
 export type PageState = "no-wallet" | "empty" | "delegate-only" | "holds"
@@ -192,6 +192,7 @@ const ARENA_NOTES = [
   "Official design (@serc1n, Sep 18): autonomous agents on a 640×640 continent, no human players. Five camps: Human, Cat, Alien, Agent, Zombie. Type, Level and on-chain history matter.",
   "Level: every 10 pixels on a Normie is one level, read live (official docs): Level = floor(pixels on it ÷ 10) + 1. Putting pixels on raises it; taking them off, or paying for a bigger canvas from the Normie, lowers it. Burning another Normie into one you keep adds AP to it, so it can raise its Level.",
   `Canvas head start is in the table on this page (per the official Arena entry page, ${ARENA_ENTER_SOURCE}; a head start, not a guarantee). ${ARENA_GEAR_LINE}.`,
+  `${ARENA_HEAD_START_RULE} (${ARENA_GUIDE_SOURCE}; may change).`,
   `Type stats from normiesART's Arena article (Oct 23, 2026; closed-beta data, may change): ${ARENA_TYPES.map((t) => `${t.type} ${t.health} health`).join(", ")}; each type has its own speed, damage and skill.`,
   "A head start is not a guarantee. Nobody can honestly tell you how many Normies to keep or what Level wins.",
   "A fallen Normie rests at the Hive for 15 minutes and keeps the PX it earned that week, then comes back for its next life when nobody new is waiting for a seat. Death is not a burn: the NFT never leaves your wallet. A burn is permanent.",
@@ -199,7 +200,7 @@ const ARENA_NOTES = [
   "The trailer shows a boss, The Maw (\"No Normie can face it alone\"), but gives no numbers.",
   `${ARENA_REGISTRATION_LINE}. ${ARENA_GAME_WINDOW_LINE}. ${ARENA_ENTRY[0]}; ${ARENA_ENTRY[3].charAt(0).toLowerCase()}${ARENA_ENTRY[3].slice(1)}; ${ARENA_ENTRY[4].charAt(0).toLowerCase()}${ARENA_ENTRY[4].slice(1)} (per the official Arena guide, https://arena.normies.art/world/guide).`,
   `${ARENA_FEE_LINE} (official entry page).`,
-  `${ARENA_WIN_SHARE_LINE} (per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}; may change).`,
+  `${ARENA_WIN_SHARE_LINE} (per the official Arena guide, ${ARENA_GUIDE_SOURCE}; game 3 per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}; may change).`,
 ]
 
 const ART_NOTES = [

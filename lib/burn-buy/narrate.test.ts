@@ -194,6 +194,8 @@ describe("goals", () => {
     assert.match(notes, /Canvas head start is in the table on this page \(per the official Arena entry page/)
     assert.match(notes, /Gear unlocks at milestones \(Sword, Armour, Boots, Tonics\)/)
     assert.match(notes, /A head start is not a guarantee/)
+    assert.match(notes, /In round 4 only \(Equal Level week, from Mon Dec 21, 2026\), Canvas level gives no head start/)
+    assert.match(notes, /only there did 23% just get their 1 #PIXEL entry back/)
     assert.match(notes, /must be registered as an on-chain agent \(ERC-8004\)/)
     assert.match(notes, /first 2 weeks in the Arena are free/)
     assert.match(notes, /200 Normies are on the map at once; the game opens with a random draw of 200/)

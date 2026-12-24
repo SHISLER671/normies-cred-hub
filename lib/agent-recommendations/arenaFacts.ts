@@ -10,7 +10,7 @@
 //   - Facts only, each with its source and as-of time: entry state, the card's status line (copied), rounds played,
 //     wins (marked "round in progress" when that applies) and the round list. No per-round win.
 //   - The Arena site's live standing (sector.live, lib/arena-live/) may be stated only as "the Arena currently reports
-//     #N of M, as of <time>; it can change until the round ends". Never a predicted finish, never set beside a prize,
+//     #N of M, as of <time>; live, not final: it can change until the round ends". Never a predicted finish, never set beside a prize,
 //     never called an NCH rank.
 //   - Money (AGENTS.md "Numbers yes, advice never"): the only amount is the current round's pool total, as officially
 //     reported (sector.round_pool), stated as written with its link. Never a per-Normie prize or part of the pool, never
@@ -90,10 +90,10 @@ export function askArenaLiveLines(sector: ArenaSector): string {
     return `  live standing: COULD NOT READ right now (${live.source.label}). Say "${ASK_ARENA_LIVE_COULD_NOT_READ}"; state no live rank, score or count.`
   }
   return [
-    `  live standing (source: ${live.source.label}, as of ${live.as_of}): the Arena currently reports ${live.live_rank.text}, as of ${live.as_of}; it can change until the round ends`,
+    `  live standing (source: ${live.source.label}, as of ${live.as_of}): the Arena currently reports ${live.live_rank.text}, as of ${live.as_of}; live, not final: it can change until the round ends`,
     `    Arena score: ${live.live_score_px} Arena PX (the game's own score) · right now: ${live.where_text}${live.back_at ? ` (due back ${live.back_at})` : ""}`,
     `    kills: ${live.kills} · deaths: ${live.deaths} · duels won: ${live.duels_won}`,
-    `    round: Game ${live.round.game} · phase as reported: ${live.round.phase} · ends ${live.round.ends_at} (UTC) · ${live.round.players} players`,
+    `    round: Game ${live.round.game} · phase as reported: ${live.round.phase} · ends ${live.round.ends_at} (UTC), as the Arena site reports it · ${live.round.players} players`,
   ].join("\n")
 }
 
@@ -179,7 +179,7 @@ export function askArenaBlock(reads: readonly AskArenaRead[], mentioned: readonl
   }
   if (reads.some((r) => r.sector?.live)) {
     rules.push(
-      '- Live standing: say it only as "the Arena currently reports #N of M, as of <time>; it can change until the round ends", with the source (the Arena site, arena.normies.art). It is the Arena\'s own standing, never an NCH rank. Never say where a Normie will finish, never set it beside what a place might bring, and never turn its score into anything else.',
+      '- Live standing: say it only as "the Arena currently reports #N of M, as of <time>; live, not final: it can change until the round ends", with the source (the Arena site, arena.normies.art). If the round end in this block differs from the usual Saturday 20:00 CET, give the one in this block, with its as-of time. It is the Arena\'s own standing, never an NCH rank. Never say where a Normie will finish, never set it beside what a place might bring, and never turn its score into anything else.',
     )
   }
   if (skipped.length > 0) {
