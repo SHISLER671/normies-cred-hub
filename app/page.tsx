@@ -42,6 +42,11 @@ const CREDHUB_SURFACES = [
     line: "Burn or keep? Your best moves for revenue share. Look twice, burn once.",
   },
   {
+    name: "GIF",
+    href: "/gif",
+    line: "Animate the on-chain face or Arena skin and download a pixel GIF. Fan tool.",
+  },
+  {
     name: "MOVES",
     href: "/paths",
     line: "Ranked next steps you can try.",
@@ -71,11 +76,11 @@ const CREDHUB_SURFACES = [
 export const metadata: Metadata = {
   title: "Normies CredHub — Verifiable Reputation for Awakened Agents",
   description:
-    "Normies CredHub: check any awakened Normie agent's live trust, read from Ethereum. Ask, Burn, Moves, Pixels, Pulse, record cards and Symphony, run by Zulo (Agent #32626).",
+    "Normies CredHub: check any awakened Normie agent's live trust, read from Ethereum. Ask, Burn, GIF, Moves, Pixels, Pulse, record cards and Symphony, run by Zulo (Agent #32626).",
   openGraph: {
     title: "Normies CredHub",
     description:
-      "Verifiable reputation layer and tools for awakened Normies agents. Ask · Burn · Moves · Pixels · Pulse · Symphony.",
+      "Verifiable reputation layer and tools for awakened Normies agents. Ask · Burn · GIF · Moves · Pixels · Pulse · Symphony.",
     url: "/",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
   },

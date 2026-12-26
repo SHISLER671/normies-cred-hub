@@ -1,0 +1,269 @@
+/* GIF Creator. Same monochrome chrome as the rest of NCH. Cyan is the one call to action. */
+
+.gif-page .gif-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 16px 48px;
+}
+
+.gif-page .gif-intro {
+  margin-bottom: 28px;
+}
+
+.gif-page .gif-title {
+  margin: 8px 0 10px;
+  font-size: clamp(32px, 7vw, 48px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+.gif-page .gif-lede,
+.gif-page .gif-fan {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  max-width: 62ch;
+}
+
+.gif-page .gif-fan {
+  font-size: 14px;
+}
+
+.gif-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gif-page .gif-label,
+.gif-page .gif-group legend {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gif-page .gif-group {
+  border: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.gif-page .gif-form-row,
+.gif-page .gif-options,
+.gif-page .gif-chips,
+.gif-page .gif-swatches,
+.gif-page .gif-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.gif-page .gif-form-row .button {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  flex: 0 0 auto;
+}
+
+.gif-page .gif-input {
+  flex: 1 1 180px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 0;
+}
+
+.gif-page .gif-input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-hint,
+.gif-page .gif-note,
+.gif-page .gif-who {
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.gif-page .gif-who {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.gif-page .gif-error {
+  margin: 8px 0 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.gif-page .gif-options .button,
+.gif-page .gif-chips .button {
+  min-height: 44px;
+}
+
+.gif-page .gif-options .button[aria-pressed="true"],
+.gif-page .gif-chips .button[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  border-color: var(--text-primary);
+}
+
+.gif-page .gif-picker {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gif-page .gif-choice {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gif-page .gif-choice:hover {
+  background: var(--bg-secondary);
+}
+
+.gif-page .gif-choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-stage-wrap {
+  margin-top: 16px;
+}
+
+.gif-page .gif-stage {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  background-color: #d3d5d4;
+  background-image: repeating-conic-gradient(#c5c7c6 0% 25%, #e3e5e4 0% 50%);
+  background-size: 16px 16px;
+}
+
+.dark .gif-page .gif-stage {
+  background-color: #2e2f30;
+  background-image: repeating-conic-gradient(#242526 0% 25%, #2e2f30 0% 50%);
+}
+
+.gif-page .gif-stage canvas {
+  width: min(100%, 520px);
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.gif-page .gif-legend {
+  margin-top: 10px;
+}
+
+.gif-page .gif-legend span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  justify-content: center;
+  padding-right: 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.gif-page .gif-legend b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.gif-page .gif-swatch {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+}
+
+.gif-page .gif-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--cta-cyan);
+  outline-offset: 2px;
+}
+
+.gif-page .gif-swatch:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-clear {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-conic-gradient(#c5c7c6 0% 25%, #e3e5e4 0% 50%);
+  background-size: 10px 10px;
+}
+
+.gif-page .gif-download-bar {
+  margin-top: 16px;
+}
+
+.gif-page .gif-download {
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid var(--cta-cyan);
+  background: var(--cta-cyan);
+  color: var(--on-cta);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gif-page .gif-download:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.gif-page .gif-download:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.gif-page .gif-download:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .gif-page .gif-options .button {
+    flex: 1 1 calc(50% - 8px);
+  }
+}
