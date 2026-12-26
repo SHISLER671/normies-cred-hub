@@ -39,12 +39,14 @@ const GUIDE_SRC = "the official Arena guide"
 export const ARENA_MAY_CHANGE = "Figures are per the official entry page and may change"
 
 /**
- * Each game runs Monday 20:00 CET to Saturday 20:00 CET. Game 1 start, with the Guam clock beside it.
- * This is the clock time from the official entry page; the status itself is in official-status.
+ * A game normally runs Monday 20:00 CET to Saturday 20:00 CET. Game 1 start, with the Guam clock beside it.
+ * This is the clock time from the official entry page; the status itself is in official-status. A single round can end at
+ * another time (the Arena site's live data gave round 4 a different end, read 2026-12-24), so the line defers to the site
+ * and never hardcodes one round's end.
  */
 export const ARENA_GAME_WINDOW = "Monday 20:00 CET to Saturday 20:00 CET"
 export const ARENA_GAME_START_CHST = "Mon Nov 16, 20:00 CET (Tue Nov 17, 5 AM ChST)"
-export const ARENA_GAME_WINDOW_LINE = `Each game runs ${ARENA_GAME_WINDOW}. Game 1 started ${ARENA_GAME_START_CHST}`
+export const ARENA_GAME_WINDOW_LINE = `A game normally runs ${ARENA_GAME_WINDOW}; if the Arena site shows another end time for the current round, go by that. Game 1 started ${ARENA_GAME_START_CHST}`
 
 /**
  * Who plays and how a week works: the official Arena guide for seats, rest, who plays, the Hive's Normies and steering;
@@ -71,13 +73,14 @@ export const ARENA_FEE_LINE =
   "The first 2 weeks in the Arena are free for every Normie; after that, a week of play costs 1 #PIXEL per Normie, however often it falls"
 
 /**
- * Who wins, from game 3 (the first paid game, starting Mon Dec 7, 2026). Source: normiesART's announcement (ARENA_WIN_SHARE_SOURCE,
- * posted Nov 30, 2026 15:18 UTC / Dec 1 ChST). Checked 2026-12-01: the official guide and entry page still describe only the
- * top 10%, so this line names the announcement, not those pages. A rule, never an amount: no #PIXEL figure, no ETH or dollars.
+ * Who wins, by round. The current rule and round 3's one-time "entry back" come from the official Arena guide
+ * (ARENA_GUIDE_SOURCE, checked ARENA_ROUND_RULES_CHECKED); game 3's split was announced by normiesART
+ * (ARENA_WIN_SHARE_SOURCE, posted Nov 30, 2026 15:18 UTC / Dec 1 ChST). A rule, never an amount: no #PIXEL figure beyond
+ * the 1 #PIXEL entry, no ETH or dollars. How the split works now is left to the official guide.
  */
 export const ARENA_WIN_SHARE_SOURCE = "https://x.com/normiesart/status/2127421908660437294"
 export const ARENA_WIN_SHARE_LINE =
-  "From game 3 (the first paid game, starting Mon Dec 7, 2026), about a third (33%) of the Normies that play win something: the top 10% by PX earned that week win more #PIXEL than their 1 #PIXEL entry, and another 23% get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners"
+  "From game 4, the top 33% of the Normies that walked in win, ranked by the PX they earned that round; the official Arena guide has the current split. Game 3 (the first paid game, starting Mon Dec 7, 2026) also had 33%, but only there did 23% just get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners"
 
 export const ARENA_GEAR_LINE = "Gear unlocks at milestones (Sword, Armour, Boots, Tonics)"
 
@@ -86,14 +89,39 @@ export const ARENA_GEAR_LINE = "Gear unlocks at milestones (Sword, Armour, Boots
  * start; it is never an Arena record. No prizes, pools or payouts are copied from the guide.
  */
 export const ARENA_GUIDE = [
-  "Canvas level = #PIXEL attached ÷ 10 + 1; it sets a Normie's starting health and gear, and it is not an Arena record",
+  "Canvas level = #PIXEL attached ÷ 10 + 1; it sets a Normie's starting health and gear in a normal round (see the round rule), and it is not an Arena record",
   "Gear by Canvas level: swords at 3, 10, 35 and 100; armour at 5, 25 and 75; boots at 15 and 50; tonics at 20, 60 and 120; only the level-150 top band starts with the laser",
   "Types are a hard power ladder: Zombie > Agent > Alien > Cat > Human (health 175 / 150 / 130 / 115 / 100)",
-  "Death: the next life starts back at the Hive with its Canvas head start and an empty purse, keeping its story, reputation, friends and grudges, lessons and lifetime PX",
+  "Death: the next life starts back at the Hive with its Canvas head start (in a normal round) and an empty purse, keeping its story, reputation, friends and grudges, lessons and lifetime PX",
   "The round's ranking counts the PX a Normie earned this round; spending, losing a duel or dying never lowers it",
   "Decisions: a Normie asks the Levanto Sage what to do next; its own agent playbook reads its persona and on-chain history; the game's own formula is only the last resort",
   "Watch a Normie live: arena.normies.art/world/pixel?follow=<id>",
 ] as const
+
+/** When the round rules below and the winner rule were last read on the official Arena guide. */
+export const ARENA_ROUND_RULES_CHECKED = "2026-12-24"
+
+/**
+ * Canvas head starts depend on the round. The official Arena guide: in round 4 (Equal Level week) Canvas level gives no
+ * head start and level boosts return after round 4. Worded by round number, so it stays true once round 5 starts.
+ */
+export const ARENA_HEAD_START_RULE =
+  "Canvas head starts apply in normal rounds; check the current round's rule on the official Arena guide. In round 4 only (Equal Level week, from Mon Dec 21, 2026), Canvas level gives no head start: every Normie walks in with the same health and starting kit for its type, so type still matters. Level boosts return after round 4"
+
+/** The short form, shown beside a named Normie's head start (Ask, record card, /burn). */
+export const ARENA_HEAD_START_ROUND_NOTE = "Normal rounds only: round 4 (Equal Level week) gives no Canvas head start"
+
+/** PX and #PIXEL are different things. PX: the official Arena guide. Never "token": #PIXEL is Action Points. */
+export const ARENA_PX_LINE =
+  "PX is the Arena's own score and currency: the PX a Normie earns in a round decides its place in that round. #PIXEL is what the Arena entry and any prizes are counted in. NCH never converts one into the other"
+
+/** "Weeks left" as shown on official Arena cards. Meaning per Ryan, 2026-12-24; the official guide doesn't define it. */
+export const ARENA_WEEKS_LEFT_LINE =
+  "\"Weeks left\" on an official Arena card means how many weeks of play that Normie's Arena balance covers, not the time left in the round"
+
+/** An Arena balance is not a prize total. NCH shows settled prizes only (AGENTS.md "Numbers yes, advice never"). */
+export const ARENA_BALANCE_LINE =
+  "An Arena balance is the #PIXEL held for a Normie in the Arena; \"Prize won\" counts only what it was credited in rounds that have ended. They are different numbers, and NCH shows no balances"
 
 /** The official API docs (Arena section), read 2026-11-17. */
 export const ARENA_API_DOCS_SOURCE = "https://api.normies.art/llms.txt"
@@ -103,7 +131,7 @@ export const ARENA_API_FACTS = [
   "A Normie's Arena state is one of: not registered; active (plays every free round, and paid rounds while topped up); short (sat out a paid round; plays free rounds until topped up); cleared (burned and out of the game)",
   "A Normie registered while a round is open plays from the next round; a round's players are fixed when it starts",
   "A round is upcoming, open, ended or cancelled",
-  "Scores inside a round (PX and standing) are kept by the Arena app, not the official API, so NCH can't show them; the watch link shows the Normie live",
+  "Scores inside a round (PX and standing) are kept by the Arena app, not the official API; NCH shows them only as the Arena site's live standing, with the read time, never as a final result; the watch link shows the Normie live",
 ] as const
 
 /** Watch link for one Normie (official Arena guide format). */
@@ -243,8 +271,8 @@ export function arenaHeadStartFor(level: number | null | undefined): ArenaHeadSt
 
 function sourceSuffix(hasType: boolean, hasHead: boolean): string {
   const parts: string[] = []
-  if (hasType) parts.push(`type stats per ${TYPE_SRC}`)
-  if (hasHead) parts.push(`head start per ${ENTER_SRC}`)
+  if (hasType) parts.push(`type stats per ${TYPE_SRC}, closed-beta data`)
+  if (hasHead) parts.push(`head start per ${ENTER_SRC}`, ARENA_HEAD_START_ROUND_NOTE)
   return `${parts.join("; ")}; a head start, not a guarantee; ${ARENA_MAY_CHANGE}`
 }
 
@@ -300,7 +328,7 @@ export function arenaHeadStartTableText(): string {
   const rows = ARENA_HEAD_START_ROWS.map(
     (r) => `- ${headStartRowLabel(r)}: ${pixelsAttachedText(r.pixelsAttached)} #PIXEL attached, ${r.headStart}`,
   ).join("\n")
-  return `Canvas head start (per ${ENTER_SRC}, ${ARENA_ENTER_SOURCE}; a head start, not a guarantee; ${ARENA_MAY_CHANGE}):\n${rows}\n${ARENA_GEAR_LINE}.`
+  return `Canvas head start (per ${ENTER_SRC}, ${ARENA_ENTER_SOURCE}; a head start, not a guarantee; ${ARENA_HEAD_START_ROUND_NOTE}; ${ARENA_MAY_CHANGE}):\n${rows}\n${ARENA_GEAR_LINE}.`
 }
 
 /**
@@ -321,19 +349,23 @@ export function arenaFactsBlock(): string {
 - ${ARENA_GAME_WINDOW_LINE}.
 ${ARENA_ENTRY.map((e) => `- ${e}.`).join("\n")}
 - Fee: ${ARENA_FEE_LINE}.
-- Who wins (per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}, Nov 30, 2026; the official guide may still show only the top 10%; may change): ${ARENA_WIN_SHARE_LINE}.
+- Who wins (per ${GUIDE_SRC}, ${ARENA_GUIDE_SOURCE}, checked ${ARENA_ROUND_RULES_CHECKED}; game 3 per normiesART's announcement, ${ARENA_WIN_SHARE_SOURCE}, Nov 30, 2026; may change): ${ARENA_WIN_SHARE_LINE}.
+- Round rule (per ${GUIDE_SRC}, checked ${ARENA_ROUND_RULES_CHECKED}; may change): ${ARENA_HEAD_START_RULE}.
+- ${ARENA_WEEKS_LEFT_LINE} (NCH's reading; the official guide doesn't define it).
 From ${GUIDE_SRC} (${ARENA_GUIDE_SOURCE}, checked ${ARENA_GUIDE_CHECKED}; may change):
 ${ARENA_GUIDE.map((g) => `- ${g}.`).join("\n")}
 From the official API docs (${ARENA_API_DOCS_SOURCE}, read 2026-11-17; may change):
 ${ARENA_API_FACTS.map((g) => `- ${g}.`).join("\n")}
 Type stats (speed compared with a Human; per ${TYPE_SRC}, closed-beta data, may change):
 ${types}
-Head start by Canvas level (Level = floor(#PIXEL attached ÷ 10) + 1; Levels 150 and up share the top head start). ${ARENA_GEAR_LINE}. Official published rows:
+Head start by Canvas level, normal rounds only (Level = floor(#PIXEL attached ÷ 10) + 1; Levels 150 and up share the top head start). ${ARENA_GEAR_LINE}. Official published rows:
 ${arenaHeadStartTableText()}
 Rules for these facts:
 - Arena is not the Pixel Market: the Pixel Market trades #PIXEL; Arena is a game agents play. Don't mix the two.
 - NCH does not handle opt-in and cannot enter, register or steer anyone. For anything about entering, point to the official Arena site.
-- Quote them with the source and "may change". A head start is not a guarantee.
+- Quote them with the source and "may change". A head start is not a guarantee. Whenever you mention a Canvas head start, also give the round rule: a normal-round figure never describes round 4.
+- ${ARENA_PX_LINE}.
+- ${ARENA_BALANCE_LINE}. Never state or work out a balance or its weeks for a Normie, and never suggest adding to one.
 - ${ARENA_MONEY_RULE} For anything else about rewards, odds or what a Normie could earn, say NCH doesn't cover it and link the official entry page.
 - Never tell anyone to buy #PIXEL, level up or attach pixels to get ahead. Facts only; it is the holder's call.`
 }

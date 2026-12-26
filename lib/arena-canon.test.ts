@@ -37,6 +37,12 @@ import {
   ARENA_API_FACTS,
   arenaProfileUrl,
   arenaSkinImageUrl,
+  ARENA_BALANCE_LINE,
+  ARENA_HEAD_START_ROUND_NOTE,
+  ARENA_HEAD_START_RULE,
+  ARENA_PX_LINE,
+  ARENA_ROUND_RULES_CHECKED,
+  ARENA_WEEKS_LEFT_LINE,
 } from "./arena-canon"
 import { ARENA_CANVAS_RANKS } from "./normies-canon"
 
@@ -131,7 +137,7 @@ describe("mechanics match the official Arena guide and entry page (checked 2026-
     const g = ARENA_GUIDE.join("\n")
     assert.equal(ARENA_GUIDE_SOURCE, "https://arena.normies.art/world/guide")
     assert.equal(ARENA_GUIDE_CHECKED, "2026-11-17")
-    assert.match(g, /Canvas level = #PIXEL attached ÷ 10 \+ 1; it sets a Normie's starting health and gear, and it is not an Arena record/)
+    assert.match(g, /Canvas level = #PIXEL attached ÷ 10 \+ 1; it sets a Normie's starting health and gear in a normal round \(see the round rule\), and it is not an Arena record/)
     assert.match(g, /swords at 3, 10, 35 and 100; armour at 5, 25 and 75; boots at 15 and 50; tonics at 20, 60 and 120; only the level-150 top band starts with the laser/)
     assert.match(g, /Zombie > Agent > Alien > Cat > Human \(health 175 \/ 150 \/ 130 \/ 115 \/ 100\)/)
     assert.match(g, /empty purse, keeping its story, reputation, friends and grudges/)
@@ -143,13 +149,13 @@ describe("mechanics match the official Arena guide and entry page (checked 2026-
     assert.equal(arenaProfileUrl(7141), "https://arena.normies.art/world/normie/7141")
     assert.equal(arenaSkinImageUrl(7141), "https://arena.normies.art/api/world/skin/png?id=7141")
   })
-  it("official API facts: states, next-round rule, round statuses, and why NCH shows no PX or standing; no money", () => {
+  it("official API facts: states, next-round rule, round statuses, and that NCH shows PX and standing only as the Arena site's live standing; no money", () => {
     const f = ARENA_API_FACTS.join("\n")
     assert.equal(ARENA_API_DOCS_SOURCE, "https://api.normies.art/llms.txt")
     assert.match(f, /not registered; active \(plays every free round, and paid rounds while topped up\); short \(sat out a paid round; plays free rounds until topped up\); cleared \(burned and out of the game\)/)
     assert.match(f, /registered while a round is open plays from the next round/)
     assert.match(f, /upcoming, open, ended or cancelled/)
-    assert.match(f, /kept by the Arena app, not the official API, so NCH can't show them/)
+    assert.match(f, /kept by the Arena app, not the official API; NCH shows them only as the Arena site's live standing, with the read time, never as a final result/)
     assert.doesNotMatch(f, /prize|pool\b|payout|refund|winnings|balance|\d+ #PIXEL/i)
     const b = arenaFactsBlock()
     assert.match(b, /From the official API docs \(https:\/\/api\.normies\.art\/llms\.txt, read 2026-11-17; may change\):/)
@@ -163,7 +169,7 @@ describe("mechanics match the official Arena guide and entry page (checked 2026-
   it("the game window includes the official CET hours and the Guam clock", () => {
     assert.equal(ARENA_GAME_WINDOW, "Monday 20:00 CET to Saturday 20:00 CET")
     assert.equal(ARENA_GAME_START_CHST, "Mon Nov 16, 20:00 CET (Tue Nov 17, 5 AM ChST)")
-    assert.equal(ARENA_GAME_WINDOW_LINE, `Each game runs ${ARENA_GAME_WINDOW}. Game 1 started ${ARENA_GAME_START_CHST}`)
+    assert.equal(ARENA_GAME_WINDOW_LINE, `A game normally runs ${ARENA_GAME_WINDOW}; if the Arena site shows another end time for the current round, go by that. Game 1 started ${ARENA_GAME_START_CHST}`)
   })
 })
 
@@ -187,7 +193,7 @@ describe("facts only: never prizes, pools, payouts, ETH or dollars", () => {
     const b = arenaFactsBlock()
     assert.match(b, /seats, rest, who plays and the guide lines: the official Arena guide, https:\/\/arena\.normies\.art\/world\/guide; fee, schedule and Canvas table: the official Arena entry page, https:\/\/arena\.normies\.art\/world\/enter/)
     assert.match(b, /From the official Arena guide \(https:\/\/arena\.normies\.art\/world\/guide, checked 2026-11-17; may change\):/)
-    assert.match(b, /- Canvas level = #PIXEL attached ÷ 10 \+ 1; it sets a Normie's starting health and gear, and it is not an Arena record\./)
+    assert.match(b, /- Canvas level = #PIXEL attached ÷ 10 \+ 1; it sets a Normie's starting health and gear in a normal round \(see the round rule\), and it is not an Arena record\./)
     assert.match(b, /type stats: normiesART's Arena article, Oct 23, 2026/)
     assert.equal(ARENA_PLANNED_LAUNCH, "2026-11-16")
     assert.match(b, /- Status: Arena is live \(status line above\)\. Opt in any time before Monday 20:00 CET; during a game, it's for next week\. Being registered is not a record: a Normie has a record only after it plays a round/)
@@ -196,7 +202,7 @@ describe("facts only: never prizes, pools, payouts, ETH or dollars", () => {
     const rules = b.split("Rules for these facts:")[1]
     assert.match(rules, /Arena is not the Pixel Market/)
     assert.match(rules, /NCH does not handle opt-in and cannot enter, register or steer anyone/)
-    assert.match(b, /Each game runs Monday 20:00 CET to Saturday 20:00 CET\. Game 1 started Mon Nov 16, 20:00 CET \(Tue Nov 17, 5 AM ChST\)/)
+    assert.match(b, /A game normally runs Monday 20:00 CET to Saturday 20:00 CET; if the Arena site shows another end time for the current round, go by that\. Game 1 started Mon Nov 16, 20:00 CET \(Tue Nov 17, 5 AM ChST\)/)
     assert.match(b, /200 Normies are on the map at once; the game opens with a random draw of 200/)
     assert.match(b, /When one falls, a Normie that hasn't walked in yet takes its seat first/)
     assert.match(b, /A fallen Normie rests 15 minutes at the Hive and keeps its PX/)
@@ -222,7 +228,9 @@ describe("facts only: never prizes, pools, payouts, ETH or dollars", () => {
     assert.match(line, /Level 12 \(Inked\) head start: \+28% health \(official table at Level 10, 90 #PIXEL attached\)/)
     assert.match(line, /a head start, not a guarantee/)
     assert.match(line, /head start per the official Arena entry page/)
-    assert.match(line, /type stats per normiesART's Arena article/)
+    assert.match(line, /type stats per normiesART's Arena article, Oct 23, 2026, closed-beta data/)
+    assert.ok(line.includes(ARENA_HEAD_START_ROUND_NOTE))
+    assert.ok(!arenaLineFor("Cat", null)!.includes(ARENA_HEAD_START_ROUND_NOTE), "no head start, no round note")
     assert.doesNotMatch(line, NEVER)
     assert.equal(arenaLineFor(null, null), null)
     assert.equal(arenaTypeStats("zombie")!.health, 175)
@@ -250,17 +258,22 @@ describe("record card lines", () => {
     assert.match(page, /ARENA_ENTER_SOURCE/)
     assert.match(page, /the official Arena entry page/)
     assert.match(page, /\{ARENA_MAY_CHANGE\}\. A head start, not a guarantee\./)
+    assert.match(page, /label="Head start \(normal rounds\)"/)
+    assert.match(page, /\{ARENA_HEAD_START_ROUND_NOTE\}, per/)
+    assert.match(page, /\{ARENA_ARTICLE\.publishedText\}, closed-beta data\)/)
+    assert.match(page, /\{ARENA_BALANCE_LINE\}\. \{ARENA_WEEKS_LEFT_LINE\}\./)
+    assert.match(fs.readFileSync("app/burn/page.tsx", "utf8"), /\{ARENA_HEAD_START_ROUND_NOTE\}\. A head start, not a guarantee/)
     for (const f of ["app/record/[tokenId]/opengraph-image.tsx", "lib/record-card/og-art.tsx", "lib/record-card/share-image.ts"]) {
       if (fs.existsSync(f)) assert.doesNotMatch(fs.readFileSync(f, "utf8"), /arena-canon|arenaCardFacts/, f)
     }
   })
 })
 
-describe("who wins from game 3 (normiesART's announcement, Nov 30, 2026)", () => {
-  it("33% win: the top 10% win more than the 1 #PIXEL entry, another 23% get the entry back; sourced, a rule never an amount", () => {
+describe("who wins, by round (official Arena guide; game 3 per normiesART's announcement)", () => {
+  it("top 33% win from game 4; the 1 #PIXEL entry back was game 3 only; sourced, a rule never an amount", () => {
     assert.equal(
       ARENA_WIN_SHARE_LINE,
-      "From game 3 (the first paid game, starting Mon Dec 7, 2026), about a third (33%) of the Normies that play win something: the top 10% by PX earned that week win more #PIXEL than their 1 #PIXEL entry, and another 23% get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners",
+      "From game 4, the top 33% of the Normies that walked in win, ranked by the PX they earned that round; the official Arena guide has the current split. Game 3 (the first paid game, starting Mon Dec 7, 2026) also had 33%, but only there did 23% just get their 1 #PIXEL entry back. Games 1 and 2 (free) had 10% winners",
     )
     assert.equal(ARENA_WIN_SHARE_SOURCE, "https://x.com/normiesart/status/2127421908660437294")
     assert.doesNotMatch(ARENA_WIN_SHARE_LINE, NEVER) // no prizes, pools, ETH, dollars or earnings language
@@ -268,7 +281,42 @@ describe("who wins from game 3 (normiesART's announcement, Nov 30, 2026)", () =>
     const block = arenaFactsBlock()
     assert.ok(block.includes(ARENA_WIN_SHARE_LINE))
     assert.ok(block.includes(ARENA_WIN_SHARE_SOURCE))
-    assert.match(block, /official guide may still show only the top 10%; may change/)
+    assert.match(block, /Who wins \(per the official Arena guide, https:\/\/arena\.normies\.art\/world\/guide, checked 2026-12-24; game 3 per normiesART's announcement/)
+    assert.doesNotMatch(block, /another 23% get their/)
+  })
+})
+
+describe("round rules, PX, weeks left and balance (2026-12-24)", () => {
+  const block = arenaFactsBlock()
+  it("the Equal Level rule is tied to round 4 by number, so it stays true once round 5 starts", () => {
+    assert.equal(ARENA_ROUND_RULES_CHECKED, "2026-12-24")
+    assert.match(ARENA_HEAD_START_RULE, /check the current round's rule on the official Arena guide/)
+    assert.match(ARENA_HEAD_START_RULE, /In round 4 only \(Equal Level week, from Mon Dec 21, 2026\), Canvas level gives no head start/)
+    assert.match(ARENA_HEAD_START_RULE, /so type still matters\. Level boosts return after round 4$/)
+    for (const s of [ARENA_HEAD_START_RULE, ARENA_HEAD_START_ROUND_NOTE]) assert.doesNotMatch(s, /this week|right now|currently|today/i)
+    assert.ok(block.includes(ARENA_HEAD_START_RULE))
+  })
+  it("every place that prints a Canvas head start also says which rounds it applies to", () => {
+    assert.ok(arenaHeadStartTableText().includes(ARENA_HEAD_START_ROUND_NOTE))
+    assert.match(block, /Head start by Canvas level, normal rounds only/)
+    assert.match(block, /Whenever you mention a Canvas head start, also give the round rule/)
+  })
+  it("no single round's end time is hardcoded", () => {
+    assert.doesNotMatch(block, /Dec(?:ember)? 27|Sunday/i)
+  })
+  it("PX is the round score, #PIXEL is not, and nobody calls #PIXEL a token", () => {
+    assert.match(ARENA_PX_LINE, /the PX a Normie earns in a round decides its place in that round\. #PIXEL is what the Arena entry and any prizes are counted in/)
+    assert.doesNotMatch(ARENA_PX_LINE, /token/i)
+    assert.ok(block.includes(ARENA_PX_LINE))
+  })
+  it("weeks left = weeks the Arena balance covers; a balance is not a prize total; no nudge to add funds", () => {
+    assert.match(ARENA_WEEKS_LEFT_LINE, /weeks of play that Normie's Arena balance covers, not the time left in the round/)
+    assert.match(ARENA_BALANCE_LINE, /"Prize won" counts only what it was credited in rounds that have ended/)
+    assert.match(ARENA_BALANCE_LINE, /NCH shows no balances/)
+    for (const s of [ARENA_WEEKS_LEFT_LINE, ARENA_BALANCE_LINE]) {
+      assert.ok(block.includes(s))
+      assert.doesNotMatch(s, /top up|add funds|deposit|buy|\d/i)
+    }
   })
 })
 

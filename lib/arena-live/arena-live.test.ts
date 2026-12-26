@@ -371,8 +371,8 @@ describe("the record page", () => {
   const page = readFileSync("app/record/[tokenId]/page.tsx", "utf8")
   it("labels the standing as the Arena's own, shows the end time in the viewer's local time, and names the source", () => {
     assert.ok(page.includes(`label="Arena's live standing" value={arena.live.live_rank.text} note="As the Arena reports it. Not an NCH rank"`))
-    assert.ok(page.includes("It can change until the round ends."))
-    assert.ok(page.includes(`<Stat label="Round ends" value={<LocalTime iso={arena.live.round.ends_at} />} note="Shown in your local time" />`))
+    assert.ok(page.includes("Live, not final: it can change until the round ends."))
+    assert.ok(page.includes(`<Stat label="Round ends" value={<LocalTime iso={arena.live.round.ends_at} />} note="As the Arena site reports it, in your local time" />`))
     assert.ok(page.includes("Source: {arena.live.source.label}, as of"))
     assert.ok(page.includes(`note="Arena PX, the game's own score. Not #PIXEL"`))
   })

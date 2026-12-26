@@ -19,7 +19,7 @@ import { DEFAULT_SITE_ORIGIN } from "@/lib/site-origin"
 import { planForBudget, planForPixels } from "@/lib/ap-check/buy-smart"
 import { loadBuySmart } from "@/lib/ap-check/buy-smart-load"
 import { parseCalcAmount } from "@/lib/ap-check/compare-text"
-import { ARENA_ENTER_SOURCE, ARENA_GEAR_LINE, ARENA_HEAD_START_ROWS, ARENA_MAY_CHANGE, headStartRowLabel, pixelsAttachedText } from "@/lib/arena-canon"
+import { ARENA_ENTER_SOURCE, ARENA_GEAR_LINE, ARENA_HEAD_START_ROUND_NOTE, ARENA_HEAD_START_ROWS, ARENA_MAY_CHANGE, headStartRowLabel, pixelsAttachedText } from "@/lib/arena-canon"
 import { ARENA_CANVAS_RANKS_SOURCE, arenaCanvasTopRankText, nextArenaCanvasRankText } from "@/lib/normies-canon"
 
 import { PixelCompare } from "./pixel-compare"
@@ -401,7 +401,7 @@ function ArenaHeadStartTable() {
     <table className="burn-table">
       <caption className="burn-small">
         Canvas head start per <a href={ARENA_ENTER_SOURCE} target="_blank" rel="noopener noreferrer">the official Arena entry page</a>.
-        {" "}A head start, not a guarantee. {ARENA_MAY_CHANGE}. {ARENA_GEAR_LINE}.
+        {" "}{ARENA_HEAD_START_ROUND_NOTE}. A head start, not a guarantee. {ARENA_MAY_CHANGE}. {ARENA_GEAR_LINE}.
       </caption>
       <thead>
         <tr>
