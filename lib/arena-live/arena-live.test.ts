@@ -1,6 +1,7 @@
 // The live Arena feed, against three real responses from the Arena site pinned in lib/arena-live/fixtures/ (read
 // 2026-11-18, one call each): standing-7141.json, normie-7141.json and arena-week.json. They hold no wallet address.
-// Only `where: "resting"` and `phase: "live"` have been seen; cases with changed fields are synthetic and say so.
+// Later reads added standing-8831-playing.json, standing-7141-waiting.json and the two break files. Only `phase: "live"`
+// and "break" have been seen; cases with changed fields are synthetic and say so.
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
@@ -166,6 +167,17 @@ describe("a string where a number was seen makes the whole block unavailable", (
     assert.deepEqual([live.where, live.where_text, live.back_at], ["playing", "On the map", null])
     assert.doesNotMatch(JSON.stringify(live), /looting|prize/, "`doing` and the row's prize figure are never read")
     assert.equal(parseLiveStanding(standingRow({ back: null }), 7141)?.backAt, null)
+  })
+  it("a real in-line response (#7141, 2026-12-26): where is 'waiting', there is no `back`, and it reads 'Waiting for a seat'", () => {
+    const WAITING = json("lib/arena-live/fixtures/standing-7141-waiting.json") as Record<string, unknown> & { normies: Record<string, Record<string, unknown>> }
+    assert.deepEqual(Object.keys(WAITING.normies["7141"]).sort(), ["place", "played", "px", "rank", "wait", "where"])
+    assert.deepEqual(parseLiveStanding(WAITING, 7141), { game: 4, rank: 318, of: 420, px: 75846, where: "waiting", backAt: null })
+    // This is the shape that made the block unavailable on the live site while #7141 was in line.
+    const live = buildArenaLive(7141, { ...RAW, standing: WAITING, week: { ...WEEK, game: 4 } }, NOW)
+    assert.ok(live.status === "ok")
+    assert.deepEqual([live.where, live.where_text, live.back_at, live.live_rank.text], ["waiting", "Waiting for a seat", null, "#318 of 420"])
+    const { played: _played, place: _place, wait: _wait, ...bare } = WAITING.normies["7141"]
+    assert.deepEqual(buildArenaLive(7141, { ...RAW, standing: { ...WAITING, normies: { "7141": bare } }, week: { ...WEEK, game: 4 } }, NOW), live, "`played`, `place` and `wait` are never read")
   })
   it("the row's `prize` figure (shown for top rows while the game is live) never changes the answer", () => {
     assert.deepEqual(parseLiveStanding(standingRow({ prize: "3" }), 7141), parseLiveStanding(STANDING, 7141))

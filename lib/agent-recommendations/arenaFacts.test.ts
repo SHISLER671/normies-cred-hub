@@ -275,6 +275,13 @@ describe("the Arena site's live standing (real responses in lib/arena-live/fixtu
     assert.match(text, /kills: 93 · deaths: 91 · duels won: 73/)
     assert.match(text, /round: Game 1 · phase as reported: live · ends 2026-11-21T19:00:00\.000Z \(UTC\), as the Arena site reports it · 748 players/)
   })
+  it("a Normie in line for a seat (real response, 2026-12-26) keeps its live standing and reads 'Waiting for a seat'", async () => {
+    const waiting = { ...LIVE_RAW, standing: fixture("../../arena-live/fixtures/standing-7141-waiting"), week: { ...(LIVE_RAW.week as Record<string, unknown>), game: 4 } }
+    const text = askArenaLines(read(7141, await withLive(waiting)), ORIGIN)
+    assert.ok(text.includes("the Arena currently reports #318 of 420"))
+    assert.match(text, /Arena score: 75846 Arena PX \(the game's own score\) · right now: Waiting for a seat/)
+    assert.doesNotMatch(text, /due back|place in line/)
+  })
   it("the official facts are still there, unchanged, beside it", async () => {
     const text = askArenaLines(read(7141, await withLive()), ORIGIN)
     assert.ok(text.includes('"Playing Round 1 now: 1 round counted so far"'))
