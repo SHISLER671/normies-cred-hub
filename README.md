@@ -34,6 +34,7 @@ It is not only a dashboard. It exposes **public, agent-queryable APIs** so any a
 | **`/dashboard`** | **PULSE** — full trust profile UI (search Normie, Ethos, ERC-8257, CredHub Pulse) |
 | **`/record/{tokenId}`** | Record card — identity, trust gate, chat rating, each value labelled with its source; share image |
 | **`/burn`** | Burn helper — what to burn for #PIXEL ahead of the Pixel Market |
+| **`/gif`** | GIF Creator — fan tool. Animate the on-chain 40x40 face or Arena skin and download a pixel GIF. Nothing is uploaded |
 | **`/pixels`** | Pixel Check — #PIXEL approvals and offers for a wallet (read-only) |
 | **`/symphony`** | Pixel Symphony — a Normie's on-chain pixels as music; rooms of up to 12; block-pinned share links |
 | **`/privacy`**, **`/terms`** | Privacy notice and terms |

@@ -77,7 +77,14 @@ Independent community tool, not made or endorsed by the Normies team.
 Limits: 12 requests per minute per IP; wallets holding more than 1000 Normies are refused.
 Errors are JSON: {error, code, retryable}. Unknown /api and /.well-known paths also answer JSON 404.
 
+GIF Creator (open to everyone, read-only fan tool, not official Normies content, nothing uploaded):
+Human page: /gif
+Load any Normie by token ID (0 to 9999) or registered agent name. Animate the on-chain 40x40 face and, when one exists, the Arena skin. The GIF is built in the browser.
+GET /api/gif/arena-skin?id=<0-9999>   same-origin PNG of the Arena skin (404 when that Normie has none; no prices)
+GET /api/gif/agents?id=<0-9999>        public name for one token
+GET /api/gif/agents?q=<name>           registered-agent search, tokenId name and type only
+
 Human UI:
-/  /ask  /paths  /burn  /pixels  /dashboard
+/  /ask  /paths  /burn  /gif  /pixels  /dashboard
 
 Do not ask for keys, seeds, signatures.

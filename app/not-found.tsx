@@ -39,6 +39,9 @@ export default function NotFound() {
           <Link href="/burn" className="button">
             Burn
           </Link>
+          <Link href="/gif" className="button">
+            GIF
+          </Link>
         </nav>
       </main>
       <SiteFooter />
