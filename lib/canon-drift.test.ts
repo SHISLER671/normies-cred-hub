@@ -58,6 +58,8 @@ describe("known-wrong variants never come back", () => {
     ["fallen Normies said to rest 8 hours", /rests? 8 hours|8-hour rest|walks in at dawn/i],
     // 2026-11-16 (official FAQ): refills go to Normies that have not walked in yet; not every opted-in Normie is promised a seat.
     ["a fallen Normie's seat said to be refilled by a random draw", /another is drawn at random/i],
+    // 2026-12-26 (official guide): only the opening 200 are drawn at random; rested Normies return in the order they finish resting.
+    ["a rested Normie said to return by a random draw", /back into the draw|walks? (?:back )?in again at random/i],
     ["every opted-in Normie promised a game", /so every Normie opted in plays|every opted-in Normie plays/i],
   ]
   for (const [what, re] of banned) {

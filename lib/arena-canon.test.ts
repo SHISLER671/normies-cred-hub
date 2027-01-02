@@ -114,16 +114,16 @@ describe("tables match the official sources", () => {
 })
 
 describe("mechanics match the official Arena guide and entry page (checked 2026-11-17)", () => {
-  it("guide: 200 on the map from a random draw, refills to Normies that haven't walked in, 15-minute rest back into the draw, who plays, the Hive's Normies, no steering; entry page: paid week comes back, opt-in timing", () => {
+  it("guide: 200 on the map from a random draw, refills to Normies that haven't walked in, 15-minute rest then back in line in the order they finish resting (re-read 2026-12-26), who plays, the Hive's Normies, no steering; entry page: paid week comes back, opt-in timing", () => {
     const entry = ARENA_ENTRY.join("\n")
     assert.match(entry, /200 Normies are on the map at once; the game opens with a random draw of 200/)
     assert.match(entry, /When one falls, a Normie that hasn't walked in yet takes its seat first/)
-    assert.match(entry, /A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back into the draw and walks in again at random when a seat frees up and nobody new is waiting/)
+    assert.match(entry, /A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back in line \(first to finish resting, first back in\) until a seat frees up and nobody new is waiting/)
     assert.match(entry, /Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; there is no limit per wallet \(enter as many Normies as you hold\)/)
     assert.doesNotMatch(entry, /8 per wallet|up to 8\b/) // the cap was removed after games 1 and 2 (official guide and entry page, checked 2026-12-01)
     assert.match(entry, /The Hive's own Normies fill empty space on the map; a round player always gets a seat before them/)
     assert.match(entry, /If a paid week never walks in, it comes back/)
-    assert.doesNotMatch(entry, /another is drawn at random|so every Normie opted in plays|go back in line|rest wait in line/i)
+    assert.doesNotMatch(entry, /another is drawn at random|so every Normie opted in plays|back into the draw|walks in again at random/i)
     assert.match(entry, /Opt in any time before Monday 20:00 CET; during a game, it's for next week/)
     assert.match(entry, /the NFT never leaves your wallet/)
     assert.match(entry, /Nobody steers a Normie; each one decides for itself/)

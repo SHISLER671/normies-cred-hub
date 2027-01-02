@@ -50,7 +50,8 @@ export const ARENA_GAME_WINDOW_LINE = `A game normally runs ${ARENA_GAME_WINDOW}
 
 /**
  * Who plays and how a week works: the official Arena guide for seats, rest, who plays, the Hive's Normies and steering;
- * the official entry page for opt-in timing and paid weeks. Indexes 3 and 4 are read by lib/burn-buy/narrate.ts.
+ * the official entry page for opt-in timing and paid weeks. The return order after a rest was re-read on both pages
+ * 2026-12-26. Indexes 3 and 4 are read by lib/burn-buy/narrate.ts.
  */
 export const ARENA_ENTRY = [
   "To enter, a Normie must be registered as an on-chain agent (ERC-8004), i.e. awakened",
@@ -58,7 +59,7 @@ export const ARENA_ENTRY = [
   "Every registered Normie plays a free round; in a paid round, every Normie whose Arena balance covers the entry plays; there is no limit per wallet (enter as many Normies as you hold)",
   "200 Normies are on the map at once; the game opens with a random draw of 200",
   "When one falls, a Normie that hasn't walked in yet takes its seat first",
-  "A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back into the draw and walks in again at random when a seat frees up and nobody new is waiting; the NFT never leaves your wallet",
+  "A fallen Normie rests 15 minutes at the Hive and keeps its PX, then goes back in line (first to finish resting, first back in) until a seat frees up and nobody new is waiting; the NFT never leaves your wallet",
   "The Hive's own Normies fill empty space on the map; a round player always gets a seat before them",
   "If a paid week never walks in, it comes back",
   "Opt in any time before Monday 20:00 CET; during a game, it's for next week",
